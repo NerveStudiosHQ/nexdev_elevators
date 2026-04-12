@@ -2,17 +2,31 @@ fx_version 'cerulean'
 game 'gta5'
 lua54 'yes'
 
-name 'rd-elevators'
-author 'RD Development'
+name 'nex_elevators'
+author 'NEX Development | Donk'
 version '1.0.0'
-description 'Elevator System by RD Development'
+description 'Premium Elevator System with Custom UI | Multi-Framework'
 
 shared_scripts {
     '@ox_lib/init.lua',
-    -- '@lation_ui/init.lua', -- UNCOMMENT IF USING LATION UI
-    'config.lua'
+    'config.lua',
 }
 
 client_scripts {
-    'client/*.lua'
+    'bridge/framework.lua',
+    'client/*.lua',
+}
+
+server_scripts {
+    'bridge/sv_framework.lua',
+    'server/*.lua',
+}
+
+ui_page 'web/elevator/build/index.html'
+
+files {
+    'web/elevator/build/index.html',
+    'web/elevator/build/assets/*.js',
+    'web/elevator/build/assets/*.css',
+    'web/elevator/build/fonts/*.ttf',
 }
