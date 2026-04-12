@@ -22,11 +22,11 @@ server_scripts {
     'server/*.lua',
 }
 
-ui_page 'web/elevator/build/index.html'
+ui_page 'web/build/index.html'
 
 files {
-    'web/elevator/build/index.html',
-    'web/elevator/build/assets/*.js',
-    'web/elevator/build/assets/*.css',
-    'web/elevator/build/fonts/*.ttf',
+    'web/build/index.html',
+    'web/build/assets/*.js',
+    'web/build/assets/*.css',
+    'web/build/fonts/*.ttf',
 }
