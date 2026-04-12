@@ -1,108 +1,382 @@
 local inZone = false
 local currentElevator = nil
+local currentFloorIndex = nil
+local isTransitioning = false
+local elevatorOpen = false
+local adminOpen = false
 
-local ESX = nil
-local QBCore = nil
-if Config.Framework == "esx" then
-    ESX = exports["es_extended"]:getSharedObject()
-elseif Config.Framework == "qbcore" then
-    QBCore = exports["qb-core"]:GetCoreObject()
+-- Dynamic elevator data (synced from server)
+local Elevators = {}
+-- Active zone references for cleanup
+local activeZones = {}
+
+-- ═══════════════════════════════════════════════════════════
+-- ZONE MANAGEMENT (dynamic create/destroy)
+-- ═══════════════════════════════════════════════════════════
+
+function DestroyAllZones()
+    for _, zone in ipairs(activeZones) do
+        if zone and zone.remove then
+            zone:remove()
+        end
+    end
+    activeZones = {}
+    inZone = false
+    currentElevator = nil
+    currentFloorIndex = nil
+    lib.hideTextUI()
 end
 
-for _, elevator in ipairs(Config.Elevators) do
-    for _, floor in ipairs(elevator.floors) do
-        lib.zones.box({
-            coords = floor.coords,
-            size = vector3(2.0, 2.0, 4.0),
-            rotation = floor.heading,
-            debug = false,
-            onEnter = function()
-                inZone = true
-                currentElevator = elevator
-                lib.showTextUI("[E] - Access Elevator: " .. elevator.name)
-            end,
-            onExit = function()
-                inZone = false
-                currentElevator = nil
-                lib.hideTextUI()
-            end
-        })
+function CreateAllZones()
+    DestroyAllZones()
+
+    for elevatorIndex, elevator in ipairs(Elevators) do
+        for floorIndex, floor in ipairs(elevator.floors) do
+            local coords = vector3(floor.coords.x, floor.coords.y, floor.coords.z)
+            local zone = lib.zones.box({
+                coords = coords,
+                size = Config.ZoneSize,
+                rotation = floor.heading,
+                debug = Config.Debug,
+                onEnter = function()
+                    if isTransitioning then return end
+                    inZone = true
+                    currentElevator = elevatorIndex
+                    currentFloorIndex = floorIndex
+                    lib.showTextUI('[E] - Elevator: ' .. elevator.name, {
+                        icon = 'elevator',
+                    })
+                end,
+                onExit = function()
+                    inZone = false
+                    currentElevator = nil
+                    currentFloorIndex = nil
+                    lib.hideTextUI()
+                end,
+            })
+            activeZones[#activeZones + 1] = zone
+        end
     end
 end
 
+-- ═══════════════════════════════════════════════════════════
+-- SYNC FROM SERVER
+-- ═══════════════════════════════════════════════════════════
+
+RegisterNetEvent('nex_elevators:client:syncElevators', function(data)
+    Elevators = data or {}
+    CreateAllZones()
+
+    -- If admin panel is open, update it too
+    if adminOpen then
+        SendNUIMessage({ action = 'adminSyncElevators', data = Elevators })
+    end
+end)
+
+-- Request sync on resource start / player spawn
+CreateThread(function()
+    -- Wait a moment for the server to be ready
+    Wait(1000)
+    TriggerServerEvent('nex_elevators:server:requestSync')
+end)
+
+-- ═══════════════════════════════════════════════════════════
+-- INTERACTION THREAD
+-- ═══════════════════════════════════════════════════════════
+
 CreateThread(function()
     while true do
-        Wait(0)
-        if inZone and IsControlJustPressed(0, 38) then
-            if currentElevator then
-                OpenElevatorMenu(currentElevator)
+        if inZone and not elevatorOpen and not adminOpen and not isTransitioning then
+            if IsControlJustPressed(0, Config.InteractKey) then
+                OpenElevator()
             end
+            Wait(0)
+        else
+            Wait(200)
         end
     end
 end)
 
-function OpenElevatorMenu(elevator)
+-- ═══════════════════════════════════════════════════════════
+-- OPEN ELEVATOR UI
+-- ═══════════════════════════════════════════════════════════
+
+function OpenElevator()
+    if not currentElevator or isTransitioning or elevatorOpen or adminOpen then return end
+
+    local elevator = Elevators[currentElevator]
+    if not elevator then return end
+
+    -- Check elevator-level job requirement
     if elevator.jobRequired then
-        if PlayerHasJob(elevator.jobRequired.name, elevator.jobRequired.minGrade) then
-            ShowElevatorFloors(elevator)
-        else
-            lib.notify({
-                description = "You are not authorized to use this.",
-                type = 'error',
-                duration = 5000
-            })
+        if not Bridge.HasJob(elevator.jobRequired.name, elevator.jobRequired.minGrade) then
+            Bridge.Notify('You are not authorized to use this elevator.', 'error')
+            return
         end
-    else
-        ShowElevatorFloors(elevator)
     end
-end
 
-function PlayerHasJob(jobName, minGrade)
-    if Config.Framework == "esx" then
-        local playerData = ESX.GetPlayerData()
-        return playerData.job and playerData.job.name == jobName and playerData.job.grade >= minGrade
-    elseif Config.Framework == "qbcore" then
-        local player = QBCore.Functions.GetPlayerData()
-        return player.job and player.job.name == jobName and player.job.grade.level >= minGrade
-    elseif Config.Framework == "qbox" then
-        return exports.qbx_core:HasPrimaryGroup({ [jobName] = minGrade })
-    else
-        return false
+    -- Build floor data for the NUI
+    local floors = {}
+    for i, floor in ipairs(elevator.floors) do
+        local locked = false
+        if floor.jobRequired then
+            locked = not Bridge.HasJob(floor.jobRequired.name, floor.jobRequired.minGrade)
+        end
+
+        floors[#floors + 1] = {
+            id = i,
+            label = floor.label,
+            locked = locked,
+            current = (i == currentFloorIndex),
+        }
     end
-end
 
-function ShowElevatorFloors(elevator)
-    local menu = {
-        id = "elevator_menu_" .. elevator.name,
-        title = elevator.name .. " Elevator",
-        options = {}
+    local data = {
+        id = tostring(currentElevator),
+        name = elevator.name,
+        currentFloor = currentFloorIndex,
+        floors = floors,
     }
 
-    for _, floor in ipairs(elevator.floors) do
-        table.insert(menu.options, {
-            title = floor.label,
-            description = "Go to " .. floor.label,
-            onSelect = function()
-                TeleportToFloor(floor)
-            end
-        })
+    PlaySound('enter')
+    elevatorOpen = true
+    SetNuiFocus(true, true)
+    SendNUIMessage({ action = 'openElevator', data = data })
+end
+
+-- ═══════════════════════════════════════════════════════════
+-- ADMIN (triggered from server-side command)
+-- ═══════════════════════════════════════════════════════════
+
+local isGrabbing = false
+
+-- Server sends admin data after validating permission
+RegisterNetEvent('nex_elevators:client:adminData', function(data)
+    if elevatorOpen then return end
+    adminOpen = true
+    SetNuiFocus(true, true)
+    SendNUIMessage({ action = 'openAdmin', data = data })
+end)
+
+RegisterNetEvent('nex_elevators:client:adminResponse', function(success, message)
+    SendNUIMessage({
+        action = 'adminResponse',
+        data = { success = success, message = message },
+    })
+end)
+
+-- ═══════════════════════════════════════════════════════════
+-- NUI CALLBACKS
+-- ═══════════════════════════════════════════════════════════
+
+RegisterNUICallback('closeElevator', function(_, cb)
+    CloseElevator()
+    cb('ok')
+end)
+
+RegisterNUICallback('selectFloor', function(data, cb)
+    cb('ok')
+
+    local elevatorId = tonumber(data.elevatorId)
+    local floorId = tonumber(data.floorId)
+    if not elevatorId or not floorId then return end
+
+    local elevator = Elevators[elevatorId]
+    if not elevator then return end
+
+    local targetFloor = elevator.floors[floorId]
+    if not targetFloor then return end
+
+    -- Validate permissions client-side
+    if elevator.jobRequired then
+        if not Bridge.HasJob(elevator.jobRequired.name, elevator.jobRequired.minGrade) then
+            Bridge.Notify('Access denied.', 'error')
+            CloseElevator()
+            return
+        end
     end
 
-    lib.registerMenu(menu)
-    lib.showMenu("elevator_menu_" .. elevator.name)
-end
+    if targetFloor.jobRequired then
+        if not Bridge.HasJob(targetFloor.jobRequired.name, targetFloor.jobRequired.minGrade) then
+            Bridge.Notify('You do not have access to this floor.', 'error')
+            CloseElevator()
+            return
+        end
+    end
 
-function TeleportToFloor(floor)
+    if floorId == currentFloorIndex then
+        CloseElevator()
+        return
+    end
+
+    TriggerServerEvent('nex_elevators:server:requestFloor', elevatorId, floorId)
+end)
+
+-- ── Admin NUI Callbacks ──
+
+RegisterNUICallback('closeAdmin', function(_, cb)
+    CloseAdmin()
+    cb('ok')
+end)
+
+RegisterNUICallback('adminCreateElevator', function(data, cb)
+    cb('ok')
+    TriggerServerEvent('nex_elevators:server:createElevator', data)
+end)
+
+RegisterNUICallback('adminUpdateElevator', function(data, cb)
+    cb('ok')
+    TriggerServerEvent('nex_elevators:server:updateElevator', data.id, data.data)
+end)
+
+RegisterNUICallback('adminDeleteElevator', function(data, cb)
+    cb('ok')
+    TriggerServerEvent('nex_elevators:server:deleteElevator', data.id)
+end)
+
+RegisterNUICallback('adminStartGrab', function(_, cb)
+    cb('ok')
+    -- Release NUI focus so the player can walk around
+    adminOpen = false
+    SetNuiFocus(false, false)
+    isGrabbing = true
+
+    lib.showTextUI('[E] - Confirm Floor Position  |  [Backspace] - Cancel', {
+        icon = 'location-crosshairs',
+    })
+
+    -- Wait for keypress in a thread
+    CreateThread(function()
+        while isGrabbing do
+            Wait(0)
+            if IsControlJustPressed(0, 38) then -- E key
+                isGrabbing = false
+                lib.hideTextUI()
+
+                local ped = PlayerPedId()
+                local coords = GetEntityCoords(ped)
+                local heading = GetEntityHeading(ped)
+
+                -- Send coords to NUI (it's still mounted, just hidden)
+                SendNUIMessage({
+                    action = 'adminCoordsResult',
+                    data = {
+                        x = coords.x,
+                        y = coords.y,
+                        z = coords.z,
+                        heading = heading,
+                    },
+                })
+
+                -- Reopen admin panel with form state preserved
+                Wait(100)
+                adminOpen = true
+                SetNuiFocus(true, true)
+                SendNUIMessage({ action = 'openAdmin', data = Elevators })
+
+            elseif IsControlJustPressed(0, 177) then -- Backspace
+                isGrabbing = false
+                lib.hideTextUI()
+
+                -- Reopen admin panel without adding a floor
+                Wait(100)
+                adminOpen = true
+                SetNuiFocus(true, true)
+                SendNUIMessage({ action = 'openAdmin', data = Elevators })
+            end
+        end
+    end)
+end)
+
+RegisterNUICallback('init', function(_, cb)
+    cb('ok')
+end)
+
+-- ═══════════════════════════════════════════════════════════
+-- SERVER RESPONSE: TELEPORT
+-- ═══════════════════════════════════════════════════════════
+
+RegisterNetEvent('nex_elevators:client:teleport', function(elevatorId, floorId)
+    local elevator = Elevators[elevatorId]
+    if not elevator then return end
+
+    local floor = elevator.floors[floorId]
+    if not floor then return end
+
+    isTransitioning = true
     local playerPed = PlayerPedId()
-    DoScreenFadeOut(800)
+
+    PlaySound('move')
+
+    if Config.FreezeOnTransit then
+        FreezeEntityPosition(playerPed, true)
+    end
+
+    DoScreenFadeOut(Config.FadeDuration)
     while not IsScreenFadedOut() do Wait(10) end
-    SetEntityCoords(playerPed, floor.coords.x, floor.coords.y, floor.coords.z, false, false, false, true)
+
+    CloseElevator()
+
+    local coords = floor.coords
+    SetEntityCoords(playerPed, coords.x, coords.y, coords.z, false, false, false, true)
     SetEntityHeading(playerPed, floor.heading)
-    DoScreenFadeIn(800)
+
+    Wait(500)
+
+    PlaySound('arrive')
+
+    if Config.FreezeOnTransit then
+        FreezeEntityPosition(playerPed, false)
+    end
+
+    DoScreenFadeIn(Config.FadeDuration)
+    while not IsScreenFadedIn() do Wait(10) end
+
+    isTransitioning = false
+end)
+
+RegisterNetEvent('nex_elevators:client:denied', function(reason)
+    CloseElevator()
+    CloseAdmin()
+    Bridge.Notify(reason or 'Access denied.', 'error')
+end)
+
+-- ═══════════════════════════════════════════════════════════
+-- HELPERS
+-- ═══════════════════════════════════════════════════════════
+
+function CloseElevator()
+    if not elevatorOpen then return end
+    elevatorOpen = false
+    SetNuiFocus(false, false)
+    SendNUIMessage({ action = 'closeElevator', data = {} })
 end
 
-AddEventHandler("onResourceStop", function(resourceName)
-    if GetCurrentResourceName() == resourceName then
-        lib.hideTextUI()
+function CloseAdmin()
+    if not adminOpen then return end
+    adminOpen = false
+    SetNuiFocus(false, false)
+    SendNUIMessage({ action = 'closeAdmin', data = {} })
+end
+
+function PlaySound(soundType)
+    if not Config.Sound or not Config.Sound[soundType] then return end
+    local sound = Config.Sound[soundType]
+    PlaySoundFrontend(-1, sound.name, sound.ref, true)
+end
+
+-- ═══════════════════════════════════════════════════════════
+-- CLEANUP
+-- ═══════════════════════════════════════════════════════════
+
+AddEventHandler('onResourceStop', function(resourceName)
+    if GetCurrentResourceName() ~= resourceName then return end
+    DestroyAllZones()
+    lib.hideTextUI()
+    if elevatorOpen then CloseElevator() end
+    if adminOpen then CloseAdmin() end
+    if isTransitioning then
+        FreezeEntityPosition(PlayerPedId(), false)
+        DoScreenFadeIn(0)
     end
 end)
