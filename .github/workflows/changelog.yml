@@ -103,10 +103,12 @@ jobs:
           done < <(git log $RANGE --pretty=format:"%h %s" --no-merges)
 
           # Changed files list (capped — Discord field max is 1024 chars)
+          # Only show files that ship to customers — skips .github, web/src, dotfiles, etc.
+          SHIPPED='^(bridge|client|data|server|web/dist)/|^(config\.lua|fxmanifest\.lua|README\.md)$'
           if [ -z "$RANGE" ]; then
-            FILES=$(git log --name-only --pretty=format: --no-merges | sort -u | grep -v '^$' | head -20)
+            FILES=$(git log --name-only --pretty=format: --no-merges | sort -u | grep -v '^$' | { grep -E "$SHIPPED" || true; } | head -20)
           else
-            FILES=$(git diff --name-only $RANGE | head -20)
+            FILES=$(git diff --name-only $RANGE | { grep -E "$SHIPPED" || true; } | head -20)
           fi
 
           {
