@@ -23,14 +23,17 @@ on:
         description: 'Tebex / purchase link (optional, shows as "Buy Now" link)'
         required: false
         type: string
+        default: 'https://store.nexdevelopment.xyz/package/7390020'
       install_url:
         description: 'Install instructions link (optional)'
         required: false
         type: string
+        default: 'https://docs.nexdevelopment.xyz/script-nex-elevators/nex-elevators'
       download_url:
         description: 'Download link (optional, e.g. GitHub release page)'
         required: false
         type: string
+        default: 'https://portal.cfx.re/assets/granted-assets'
       create_github_release:
         description: 'Also create a GitHub Release?'
         required: false
