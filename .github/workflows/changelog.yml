@@ -15,6 +15,10 @@ on:
         description: 'Banner image URL (big splash image at top of embed, optional)'
         required: false
         type: string
+      highlights:
+        description: 'Highlights / feature list (optional, replaces commit-parsed sections, use \n for new lines)'
+        required: false
+        type: string
       notes:
         description: 'Important Notes (optional, supports markdown, use \n for new lines)'
         required: false
@@ -141,6 +145,7 @@ jobs:
           VERSION: ${{ inputs.version }}
           TITLE: ${{ inputs.release_title }}
           BANNER: ${{ inputs.banner_url }}
+          HIGHLIGHTS: ${{ inputs.highlights }}
           NOTES: ${{ inputs.notes }}
           BUY_URL: ${{ inputs.buy_url }}
           INSTALL_URL: ${{ inputs.install_url }}
@@ -175,11 +180,19 @@ jobs:
             fi
           }
 
-          add_field "✨ Added" "$ADDED"
-          add_field "🐛 Fixed" "$FIXED"
-          add_field "⚙️ Changed" "$CHANGED"
-          add_field "🗑️ Removed" "$REMOVED"
-          add_field "📝 Other" "$OTHER"
+          # When highlights is provided, use it as the primary "What's New" block
+          # and suppress the auto-parsed commit sections (for initial/major releases).
+          if [ -n "$HIGHLIGHTS" ]; then
+            HIGHLIGHTS_FMT=$(printf '%b' "$HIGHLIGHTS")
+            FIELDS=$(echo "$FIELDS" | jq --arg v "$HIGHLIGHTS_FMT" \
+              '. + [{"name":"🚀 What'"'"'s New","value":$v,"inline":false}]')
+          else
+            add_field "✨ Added" "$ADDED"
+            add_field "🐛 Fixed" "$FIXED"
+            add_field "⚙️ Changed" "$CHANGED"
+            add_field "🗑️ Removed" "$REMOVED"
+            add_field "📝 Other" "$OTHER"
+          fi
 
           # Changed Files section — wrapped in code block like Lation
           if [ -n "$FILES" ]; then
@@ -256,19 +269,24 @@ jobs:
         if: ${{ inputs.create_github_release }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HIGHLIGHTS: ${{ inputs.highlights }}
         run: |
           BODY=""
-          if [ -n "$(echo -e '${{ steps.commits.outputs.added }}' | tr -d '[:space:]')" ]; then
-            BODY="${BODY}## ✨ Added\n$(echo -e '${{ steps.commits.outputs.added }}')\n\n"
-          fi
-          if [ -n "$(echo -e '${{ steps.commits.outputs.fixed }}' | tr -d '[:space:]')" ]; then
-            BODY="${BODY}## 🐛 Fixed\n$(echo -e '${{ steps.commits.outputs.fixed }}')\n\n"
-          fi
-          if [ -n "$(echo -e '${{ steps.commits.outputs.changed }}' | tr -d '[:space:]')" ]; then
-            BODY="${BODY}## ⚙️ Changed\n$(echo -e '${{ steps.commits.outputs.changed }}')\n\n"
-          fi
-          if [ -n "$(echo -e '${{ steps.commits.outputs.removed }}' | tr -d '[:space:]')" ]; then
-            BODY="${BODY}## 🗑️ Removed\n$(echo -e '${{ steps.commits.outputs.removed }}')\n\n"
+          if [ -n "$HIGHLIGHTS" ]; then
+            BODY="## 🚀 What's New\n$(printf '%b' "$HIGHLIGHTS")\n\n"
+          else
+            if [ -n "$(echo -e '${{ steps.commits.outputs.added }}' | tr -d '[:space:]')" ]; then
+              BODY="${BODY}## ✨ Added\n$(echo -e '${{ steps.commits.outputs.added }}')\n\n"
+            fi
+            if [ -n "$(echo -e '${{ steps.commits.outputs.fixed }}' | tr -d '[:space:]')" ]; then
+              BODY="${BODY}## 🐛 Fixed\n$(echo -e '${{ steps.commits.outputs.fixed }}')\n\n"
+            fi
+            if [ -n "$(echo -e '${{ steps.commits.outputs.changed }}' | tr -d '[:space:]')" ]; then
+              BODY="${BODY}## ⚙️ Changed\n$(echo -e '${{ steps.commits.outputs.changed }}')\n\n"
+            fi
+            if [ -n "$(echo -e '${{ steps.commits.outputs.removed }}' | tr -d '[:space:]')" ]; then
+              BODY="${BODY}## 🗑️ Removed\n$(echo -e '${{ steps.commits.outputs.removed }}')\n\n"
+            fi
           fi
 
           echo -e "$BODY" > release_notes.md
