@@ -24,7 +24,7 @@ function DestroyAllZones()
     inZone = false
     currentElevator = nil
     currentFloorIndex = nil
-    lib.hideTextUI()
+    Bridge.HideTextUI()
 end
 
 function CreateAllZones()
@@ -43,15 +43,15 @@ function CreateAllZones()
                     inZone = true
                     currentElevator = elevatorIndex
                     currentFloorIndex = floorIndex
-                    lib.showTextUI('[E] - Elevator: ' .. elevator.name, {
-                        icon = 'elevator',
+                    Bridge.ShowTextUI(string.format(Config.Locale.prompt_open_elevator, elevator.name), {
+                        icon = Config.Locale.icon_elevator,
                     })
                 end,
                 onExit = function()
                     inZone = false
                     currentElevator = nil
                     currentFloorIndex = nil
-                    lib.hideTextUI()
+                    Bridge.HideTextUI()
                 end,
             })
             activeZones[#activeZones + 1] = zone
@@ -110,7 +110,7 @@ function OpenElevator()
     -- Check elevator-level job requirement
     if elevator.jobRequired then
         if not Bridge.HasJob(elevator.jobRequired.name, elevator.jobRequired.minGrade) then
-            Bridge.Notify('You are not authorized to use this elevator.', 'error')
+            Bridge.Notify(Config.Locale.elevator_not_authorized, 'error')
             return
         end
     end
@@ -190,7 +190,7 @@ RegisterNUICallback('selectFloor', function(data, cb)
     -- Validate permissions client-side
     if elevator.jobRequired then
         if not Bridge.HasJob(elevator.jobRequired.name, elevator.jobRequired.minGrade) then
-            Bridge.Notify('Access denied.', 'error')
+            Bridge.Notify(Config.Locale.access_denied, 'error')
             CloseElevator()
             return
         end
@@ -198,7 +198,7 @@ RegisterNUICallback('selectFloor', function(data, cb)
 
     if targetFloor.jobRequired then
         if not Bridge.HasJob(targetFloor.jobRequired.name, targetFloor.jobRequired.minGrade) then
-            Bridge.Notify('You do not have access to this floor.', 'error')
+            Bridge.Notify(Config.Locale.floor_not_authorized, 'error')
             CloseElevator()
             return
         end
@@ -241,8 +241,8 @@ RegisterNUICallback('adminStartGrab', function(_, cb)
     SetNuiFocus(false, false)
     isGrabbing = true
 
-    lib.showTextUI('[E] - Confirm Floor Position  |  [Backspace] - Cancel', {
-        icon = 'location-crosshairs',
+    Bridge.ShowTextUI(Config.Locale.prompt_confirm_floor, {
+        icon = Config.Locale.icon_grab,
     })
 
     -- Wait for keypress in a thread
@@ -251,7 +251,7 @@ RegisterNUICallback('adminStartGrab', function(_, cb)
             Wait(0)
             if IsControlJustPressed(0, 38) then -- E key
                 isGrabbing = false
-                lib.hideTextUI()
+                Bridge.HideTextUI()
 
                 local ped = PlayerPedId()
                 local coords = GetEntityCoords(ped)
@@ -276,7 +276,7 @@ RegisterNUICallback('adminStartGrab', function(_, cb)
 
             elseif IsControlJustPressed(0, 177) then -- Backspace
                 isGrabbing = false
-                lib.hideTextUI()
+                Bridge.HideTextUI()
 
                 -- Reopen admin panel without adding a floor
                 Wait(100)
@@ -338,7 +338,7 @@ end)
 RegisterNetEvent('nex_elevators:client:denied', function(reason)
     CloseElevator()
     CloseAdmin()
-    Bridge.Notify(reason or 'Access denied.', 'error')
+    Bridge.Notify(reason or Config.Locale.access_denied, 'error')
 end)
 
 -- ═══════════════════════════════════════════════════════════
@@ -372,7 +372,7 @@ end
 AddEventHandler('onResourceStop', function(resourceName)
     if GetCurrentResourceName() ~= resourceName then return end
     DestroyAllZones()
-    lib.hideTextUI()
+    Bridge.HideTextUI()
     if elevatorOpen then CloseElevator() end
     if adminOpen then CloseAdmin() end
     if isTransitioning then

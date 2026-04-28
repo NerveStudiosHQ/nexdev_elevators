@@ -33,5 +33,6 @@ files {
 
 escrow_ignore {
     'config.lua',
-    'client/cl_main.lua',
+    'bridge/framework.lua',
+    'bridge/sv_framework.lua',
 }

@@ -65,6 +65,19 @@ function Bridge.HasJob(jobName, minGrade)
     end
 end
 
+--- Show a 3D text/keypress hint to the player.
+--- Default backend: ox_lib's lib.showTextUI. Swap freely (qb-target, okokTextUI, etc.)
+---@param text string
+---@param opts? table { icon = string, ... }
+function Bridge.ShowTextUI(text, opts)
+    lib.showTextUI(text, opts)
+end
+
+--- Hide whatever Bridge.ShowTextUI is currently rendering.
+function Bridge.HideTextUI()
+    lib.hideTextUI()
+end
+
 --- Show a notification to the player (client-side)
 ---@param msg string
 ---@param type string 'success'|'error'|'info'|'warning'

@@ -26,6 +26,37 @@ Config.Sound = {
     arrive = { name = "Elevator_Close",         ref = "DLC_DMOD_Prop_Editor_Sounds" },
 }
 
+-- ═══════════════════════════════════════════════════════════
+-- LOCALE / TEXT STRINGS
+-- All user-facing text. Edit freely to localize or rebrand.
+-- ═══════════════════════════════════════════════════════════
+Config.Locale = {
+    -- TextUI prompts (%s = elevator name)
+    prompt_open_elevator = '[E] - Elevator: %s',
+    prompt_confirm_floor = '[E] - Confirm Floor Position  |  [Backspace] - Cancel',
+
+    -- TextUI icons (FontAwesome names by default — match your UI backend)
+    icon_elevator = 'elevator',
+    icon_grab     = 'location-crosshairs',
+
+    -- Player-facing notifications
+    elevator_not_authorized = 'You are not authorized to use this elevator.',
+    floor_not_authorized    = 'You do not have access to this floor.',
+    access_denied           = 'Access denied.',
+    elevator_cooldown       = 'Please wait before using the elevator again.',
+    invalid_elevator        = 'Invalid elevator.',
+    invalid_floor           = 'Invalid floor.',
+    admin_required          = 'Admin access required.',
+
+    -- Admin panel responses
+    admin_invalid_data = 'Invalid elevator data. Need a name and at least 1 floor.',
+    admin_invalid_id   = 'Invalid ID.',
+    admin_not_found    = 'Elevator not found.',
+    admin_created      = 'Elevator created successfully!',
+    admin_updated      = 'Elevator updated!',
+    admin_deleted      = 'Elevator deleted!',
+}
+
 --[[
     DEFAULT ELEVATORS
     These are only used on FIRST RUN if data/elevators.json doesn't exist yet.
