@@ -30,3 +30,8 @@ files {
     'web/build/assets/*.css',
     'web/build/fonts/*.ttf',
 }
+
+escrow_ignore {
+    'config.lua',
+    'client/cl_main.lua',
+}
