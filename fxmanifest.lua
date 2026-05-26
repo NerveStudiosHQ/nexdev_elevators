@@ -28,7 +28,6 @@ files {
     'web/build/index.html',
     'web/build/assets/*.js',
     'web/build/assets/*.css',
-    'web/build/fonts/*.ttf',
 }
 
 escrow_ignore {

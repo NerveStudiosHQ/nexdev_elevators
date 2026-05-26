@@ -189,7 +189,7 @@ export default function ElevatorPanel() {
                     }} />
                     <span style={{ fontSize: 11, fontWeight: 500, color: '#71717a' }}>{moving ? 'In Transit' : 'Current Floor'}</span>
                   </div>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: '#d4d4d8', fontFamily: "'Roboto Mono', monospace" }}>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: '#d4d4d8', fontFamily: "'Inter', sans-serif" }}>
                     {floors[curIdx]?.label ?? '—'}
                   </span>
                 </div>
@@ -233,7 +233,7 @@ export default function ElevatorPanel() {
                         }}>
                           <span style={{
                             fontSize: 12, fontWeight: 700, color: cur || sel ? '#fafafa' : '#71717a',
-                            fontFamily: "'Roboto Mono', monospace", transition: 'color 0.2s',
+                            fontFamily: "'Inter', sans-serif", transition: 'color 0.2s',
                           }}>{i + 1}</span>
                         </div>
 
@@ -289,7 +289,7 @@ export default function ElevatorPanel() {
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span style={{
-                      fontSize: 9, fontFamily: "'Roboto Mono', monospace", padding: '2px 5px',
+                      fontSize: 9, fontFamily: "'Inter', sans-serif", padding: '2px 5px',
                       borderRadius: 4, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', color: '#52525b',
                     }}>ESC</span>
                     <span style={{ fontSize: 10, color: '#3f3f46' }}>Close</span>

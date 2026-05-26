@@ -15,8 +15,8 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 
 /* ── shared styles ── */
 const S = {
-  font: "'Inter', system-ui, sans-serif" as const,
-  mono: "'Roboto Mono', monospace" as const,
+  font: "'Inter', sans-serif" as const,
+  mono: "'Inter', sans-serif" as const,
   panel: { background: '#111113', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, boxShadow: '0 20px 50px rgba(0,0,0,0.5)' } as const,
   divider: { width: '100%', height: 1, background: 'rgba(255,255,255,0.05)' } as const,
   sectionBorder: '1px solid rgba(255,255,255,0.06)' as const,
