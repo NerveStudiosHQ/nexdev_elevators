@@ -3,6 +3,14 @@ Config = {}
 ---@type 'qbox'|'esx'|'qbcore'|'ox'
 Config.Framework = "qbox"
 
+-- ═══════════════════════════════════════════════════════════
+-- STORAGE BACKEND
+-- 'json' - saves to data/elevators.json (no dependencies)
+-- 'sql'  - saves to MySQL via oxmysql (run install/schema.sql once)
+-- ═══════════════════════════════════════════════════════════
+---@type 'json'|'sql'
+Config.Storage = 'json'
+
 -- Debug mode: enables zone debug drawing
 Config.Debug = false
 
