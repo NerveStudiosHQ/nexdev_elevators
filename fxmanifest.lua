@@ -18,6 +18,7 @@ client_scripts {
 }
 
 server_scripts {
+    '@oxmysql/lib/MySQL.lua',
     'bridge/sv_framework.lua',
     'server/*.lua',
 }
