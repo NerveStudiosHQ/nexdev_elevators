@@ -1,6 +1,10 @@
 -- ═══════════════════════════════════════════════════════════
 -- nex_elevators - oxmysql schema
--- Run this once if Config.Storage = 'sql'
+--
+-- You do NOT need to run this manually. When Config.Storage = 'sql', the
+-- resource auto-creates this table on first start and self-heals its columns
+-- on every start (see server/sv_storage.lua → ensureSchema). This file is kept
+-- only as a reference / for manual setup if you prefer.
 -- ═══════════════════════════════════════════════════════════
 
 CREATE TABLE IF NOT EXISTS `nex_elevators` (

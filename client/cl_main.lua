@@ -136,6 +136,7 @@ function OpenElevator()
         name = elevator.name,
         currentFloor = currentFloorIndex,
         floors = floors,
+        accent = (Config.Theme and Config.Theme.AccentColor) or '#FFFFFF',
     }
 
     PlaySound('enter')
@@ -155,7 +156,10 @@ RegisterNetEvent('nex_elevators:client:adminData', function(data)
     if elevatorOpen then return end
     adminOpen = true
     SetNuiFocus(true, true)
-    SendNUIMessage({ action = 'openAdmin', data = data })
+    SendNUIMessage({ action = 'openAdmin', data = {
+        elevators = data,
+        accent = (Config.Theme and Config.Theme.AccentColor) or '#FFFFFF',
+    } })
 end)
 
 RegisterNetEvent('nex_elevators:client:adminResponse', function(success, message)
@@ -272,7 +276,10 @@ RegisterNUICallback('adminStartGrab', function(_, cb)
                 Wait(100)
                 adminOpen = true
                 SetNuiFocus(true, true)
-                SendNUIMessage({ action = 'openAdmin', data = Elevators })
+                SendNUIMessage({ action = 'openAdmin', data = {
+                    elevators = Elevators,
+                    accent = (Config.Theme and Config.Theme.AccentColor) or '#FFFFFF',
+                } })
 
             elseif IsControlJustPressed(0, 177) then -- Backspace
                 isGrabbing = false
@@ -282,14 +289,42 @@ RegisterNUICallback('adminStartGrab', function(_, cb)
                 Wait(100)
                 adminOpen = true
                 SetNuiFocus(true, true)
-                SendNUIMessage({ action = 'openAdmin', data = Elevators })
+                SendNUIMessage({ action = 'openAdmin', data = {
+                    elevators = Elevators,
+                    accent = (Config.Theme and Config.Theme.AccentColor) or '#FFFFFF',
+                } })
             end
         end
     end)
 end)
 
-RegisterNUICallback('init', function(_, cb)
+-- Admin preview teleport: move the admin to a floor's coordinates. Only honored
+-- while the admin panel is open (which the server already gated on permission).
+RegisterNUICallback('adminTeleport', function(data, cb)
     cb('ok')
+    if not adminOpen then return end
+    if not data or data.x == nil or data.y == nil or data.z == nil then return end
+
+    local ped = PlayerPedId()
+    local x, y, z = data.x + 0.0, data.y + 0.0, data.z + 0.0
+    local h = (data.heading or 0.0) + 0.0
+
+    CreateThread(function()
+        DoScreenFadeOut(250)
+        local started = GetGameTimer()
+        while not IsScreenFadedOut() and (GetGameTimer() - started) < 1000 do Wait(0) end
+
+        SetEntityCoords(ped, x, y, z, false, false, false, true)
+        SetEntityHeading(ped, h)
+
+        Wait(250)
+        DoScreenFadeIn(250)
+    end)
+end)
+
+RegisterNUICallback('init', function(_, cb)
+    -- Hand the UI its accent color so every "white" element themes to match.
+    cb({ accent = (Config.Theme and Config.Theme.AccentColor) or '#FFFFFF' })
 end)
 
 -- ═══════════════════════════════════════════════════════════

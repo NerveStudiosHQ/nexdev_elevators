@@ -2,10 +2,12 @@ import { useState, useEffect, useCallback } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useNuiEvent } from '../utils/useNuiEvent';
 import { fetchNui } from '../utils/fetchNui';
-import { FaBuilding, FaXmark, FaLock, FaChevronRight, FaArrowUp, FaArrowDown, FaElevator } from 'react-icons/fa6';
+import { applyAccent } from '../utils/theme';
+import { spring, staggerContainer, fadeUp } from '../utils/motion';
+import { FaXmark, FaLock, FaChevronRight, FaArrowUp, FaArrowDown, FaElevator } from 'react-icons/fa6';
 
 interface ElevatorFloor { id: number; label: string; locked: boolean; current: boolean; }
-interface ElevatorData { id: string; name: string; currentFloor: number; floors: ElevatorFloor[]; }
+interface ElevatorData { id: string; name: string; currentFloor: number; floors: ElevatorFloor[]; accent?: string; }
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -17,6 +19,7 @@ export default function ElevatorPanel() {
   const [hovered, setHovered] = useState<number | null>(null);
 
   useNuiEvent<ElevatorData>('openElevator', (d) => {
+    applyAccent(d?.accent);
     setData(d); setSelected(null); setMoving(false); setHovered(null); setVisible(true);
   });
   useNuiEvent('closeElevator', () => setVisible(false));
@@ -41,285 +44,247 @@ export default function ElevatorPanel() {
   const total = floors.length;
   const curIdx = floors.findIndex(f => f.current);
   const tgtIdx = selected !== null ? floors.findIndex(f => f.id === selected) : curIdx;
-  const carPct = total > 1 ? (tgtIdx / (total - 1)) * 100 : 50;
 
   return (
     <AnimatePresence>
       {visible && (
-        <>
-          <motion.div style={{ position: 'fixed', inset: 0, zIndex: 40, background: 'rgba(0,0,0,0.55)' }}
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} onClick={close} />
+        <motion.div
+          key="elevator-menu"
+          className="absolute inset-0 flex items-center justify-center"
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          transition={{ duration: 0.2, ease: 'easeOut' }}
+        >
+          {/* Plain dim backdrop + click-out */}
+          <div className="absolute inset-0 bg-black/55" onMouseDown={(e) => e.target === e.currentTarget && close()} />
 
+          {/* ── Panel ── */}
           <motion.div
-            style={{ position: 'fixed', zIndex: 50, top: '50%', left: '50%', transform: 'translate(-50%,-50%)' }}
-            initial={{ opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1, transition: { duration: 0.3, ease: EASE } }}
-            exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.18 } }}
+            className="nex-glass nex-edge-light relative flex w-[480px] rounded-[20px] overflow-hidden"
+            initial={{ opacity: 0, scale: 0.96, y: 14 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.18, ease: 'easeIn' } }}
+            transition={{ type: 'spring', stiffness: 320, damping: 30, mass: 0.9 }}
           >
-            {/* outer shell */}
-            <div style={{
-              display: 'flex', width: 400, background: '#111113',
-              border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14,
-              boxShadow: '0 20px 50px rgba(0,0,0,0.5)', overflow: 'hidden', userSelect: 'none',
-              fontFamily: "'Inter', system-ui, sans-serif",
-            }}>
-
-              {/* ═══ SHAFT ═══ */}
-              <div style={{
-                width: 60, flexShrink: 0, background: '#0a0a0c',
-                borderRight: '1px solid rgba(255,255,255,0.06)',
-                display: 'flex', flexDirection: 'column', alignItems: 'center',
-                padding: '22px 0 16px',
-              }}>
-                <div style={{ position: 'relative', flex: 1, width: '100%', display: 'flex', justifyContent: 'center' }}>
-                  {/* track line */}
-                  <div style={{ position: 'relative', width: 2, height: '100%', background: 'rgba(255,255,255,0.05)', borderRadius: 2 }}>
-                    {/* floor node dots */}
-                    {floors.map((_, i) => {
-                      const topPct = total > 1 ? (1 - i / (total - 1)) * 100 : 50;
-                      const active = i === tgtIdx;
-                      const size = active ? 9 : 6;
-                      return (
-                        <div key={i} style={{
-                          position: 'absolute',
-                          top: `${topPct}%`,
-                          left: 1,
-                          marginTop: -size / 2,
-                          marginLeft: -size / 2,
-                          width: size, height: size,
-                          borderRadius: '50%',
-                          background: active ? '#ffffff' : i === curIdx ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.06)',
-                          boxShadow: active ? '0 0 10px rgba(255,255,255,0.3)' : 'none',
-                          transition: 'all 0.4s ease',
-                        }} />
-                      );
-                    })}
-
-                    {/* animated elevator car */}
-                    {(() => {
-                      const carTopPct = total > 1 ? (1 - tgtIdx / (total - 1)) * 100 : 50;
-                      return (
-                        <motion.div
-                          style={{
-                            position: 'absolute',
-                            left: 1,
-                            marginLeft: -14,
-                            marginTop: -18,
-                          }}
-                          initial={false}
-                          animate={{ top: `${carTopPct}%` }}
-                          transition={{ duration: 0.8, ease: [0.4, 0, 0.2, 1] }}
-                        >
-                          <div style={{
-                            width: 28, height: 36, borderRadius: 6,
-                            background: 'linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0.04))',
-                            border: '1px solid rgba(255,255,255,0.12)',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            boxShadow: moving ? '0 0 14px rgba(255,255,255,0.1)' : '0 3px 10px rgba(0,0,0,0.3)',
-                            transition: 'box-shadow 0.4s ease',
-                          }}>
-                            <div style={{ display: 'flex', gap: 2, height: '50%' }}>
-                              <span style={{ width: 1, height: '100%', background: 'rgba(255,255,255,0.15)', borderRadius: 1 }} />
-                              <span style={{ width: 4 }} />
-                              <span style={{ width: 1, height: '100%', background: 'rgba(255,255,255,0.15)', borderRadius: 1 }} />
-                            </div>
-                          </div>
-                          {moving && (
-                            <motion.div
-                              style={{ position: 'absolute', inset: 0, borderRadius: 6, border: '1px solid rgba(255,255,255,0.2)' }}
-                              animate={{ opacity: [0.5, 0, 0.5], scale: [1, 1.3, 1] }}
-                              transition={{ duration: 1.3, repeat: Infinity, ease: 'easeInOut' }}
-                            />
-                          )}
-                        </motion.div>
-                      );
-                    })()}
-                  </div>
-                </div>
-                <div style={{ height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 8 }}>
-                  <AnimatePresence>
-                    {moving && selected !== null && (
-                      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ color: '#fff', fontSize: 10 }}>
-                        {tgtIdx > curIdx ? <FaArrowUp /> : <FaArrowDown />}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              </div>
-
-              {/* ═══ RIGHT PANEL ═══ */}
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-
-                {/* header */}
-                <div style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  padding: '14px 16px', borderBottom: '1px solid rgba(255,255,255,0.06)',
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div style={{
-                      width: 34, height: 34, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)',
-                    }}>
-                      <FaBuilding style={{ color: '#a1a1aa', fontSize: 13 }} />
-                    </div>
-                    <div>
-                      <div style={{ fontSize: 14, fontWeight: 600, color: '#fafafa', lineHeight: 1.2 }}>{data.name}</div>
-                      <div style={{ fontSize: 11, fontWeight: 500, color: '#71717a', lineHeight: 1.2, marginTop: 2 }}>{total} {total === 1 ? 'Floor' : 'Floors'}</div>
-                    </div>
-                  </div>
-                  <button onClick={close} style={{
-                    width: 30, height: 30, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', cursor: 'pointer', color: '#71717a',
-                  }}>
-                    <FaXmark style={{ fontSize: 12 }} />
-                  </button>
-                </div>
-
-                {/* status bar */}
-                <div style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  padding: '10px 16px', borderBottom: '1px solid rgba(255,255,255,0.06)',
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{
-                      width: 7, height: 7, borderRadius: '50%',
-                      background: moving ? '#eab308' : '#22c55e',
-                      boxShadow: moving ? '0 0 8px rgba(234,179,8,0.5)' : '0 0 8px rgba(34,197,94,0.5)',
-                      transition: 'all 0.3s',
-                    }} />
-                    <span style={{ fontSize: 11, fontWeight: 500, color: '#71717a' }}>{moving ? 'In Transit' : 'Current Floor'}</span>
-                  </div>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: '#d4d4d8', fontFamily: "'Inter', sans-serif" }}>
-                    {floors[curIdx]?.label ?? '—'}
-                  </span>
-                </div>
-
-                {/* floor list */}
-                <div style={{ flex: 1, overflowY: 'auto', padding: '6px 8px', maxHeight: 300 }}>
-                  {floors.map((floor, i) => {
-                    const cur = floor.current;
-                    const sel = selected === floor.id;
-                    const hov = hovered === floor.id;
-                    const off = floor.locked || cur || moving;
-
-                    let bg = 'transparent';
-                    if (sel) bg = 'rgba(255,255,255,0.06)';
-                    else if (hov && !off) bg = 'rgba(255,255,255,0.03)';
-
+            {/* ═══ SHAFT ═══ */}
+            <div className="relative z-10 w-[70px] flex-shrink-0 bg-black/40 border-r border-nex-border flex flex-col items-center pt-6 pb-4">
+              <div className="relative flex-1 w-full flex justify-center">
+                {/* track line */}
+                <div className="relative w-0.5 h-full rounded-full bg-white/[0.07]">
+                  {/* travelled segment glows toward the target */}
+                  {floors.map((_, i) => {
+                    const topPct = total > 1 ? (1 - i / (total - 1)) * 100 : 50;
+                    const active = i === tgtIdx;
+                    const size = active ? 9 : 6;
                     return (
-                      <motion.button key={floor.id} disabled={off}
-                        onClick={() => pick(floor)}
-                        onMouseEnter={() => setHovered(floor.id)}
-                        onMouseLeave={() => setHovered(null)}
-                        initial={{ opacity: 0, x: -8 }}
-                        animate={{ opacity: floor.locked ? 0.35 : 1, x: 0 }}
-                        transition={{ duration: 0.25, delay: i * 0.04, ease: EASE }}
+                      <div key={i}
+                        className={`absolute rounded-full transition-all duration-500 ${
+                          active ? 'bg-white' : i === curIdx ? 'bg-white/30' : 'bg-white/[0.10]'
+                        }`}
                         style={{
-                          position: 'relative', display: 'flex', alignItems: 'center', width: '100%',
-                          textAlign: 'left', padding: '9px 10px', borderRadius: 10, marginBottom: 2,
-                          background: bg,
-                          border: sel ? '1px solid rgba(255,255,255,0.1)' : '1px solid transparent',
-                          cursor: off ? 'default' : 'pointer',
-                          opacity: floor.locked ? 0.35 : 1,
+                          top: `${topPct}%`, left: 1,
+                          width: size, height: size,
+                          marginTop: -size / 2, marginLeft: -size / 2,
+                          boxShadow: active ? '0 0 12px rgb(var(--nex-accent-rgb) / 0.55)' : 'none',
                         }}
-                      >
-                        {/* number badge */}
-                        <div style={{
-                          width: 32, height: 32, borderRadius: 8, flexShrink: 0, marginRight: 10,
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          background: cur || sel ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.03)',
-                          border: cur || sel ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(255,255,255,0.06)',
-                          transition: 'all 0.2s',
-                        }}>
-                          <span style={{
-                            fontSize: 12, fontWeight: 700, color: cur || sel ? '#fafafa' : '#71717a',
-                            fontFamily: "'Inter', sans-serif", transition: 'color 0.2s',
-                          }}>{i + 1}</span>
-                        </div>
-
-                        {/* text */}
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{
-                            fontSize: 13, fontWeight: 500, color: cur || sel ? '#fafafa' : '#d4d4d8',
-                            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-                            lineHeight: 1.3, transition: 'color 0.15s',
-                          }}>{floor.label}</div>
-                          <div style={{ fontSize: 11, color: '#71717a', lineHeight: 1.3, marginTop: 2 }}>
-                            {cur ? 'You are here' : floor.locked ? 'Restricted' : 'Available'}
-                          </div>
-                        </div>
-
-                        {/* right icon */}
-                        <div style={{ width: 36, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
-                          {floor.locked ? (
-                            <FaLock style={{ color: '#ef4444', fontSize: 10 }} />
-                          ) : cur ? (
-                            <span style={{
-                              display: 'inline-flex', alignItems: 'center', gap: 4,
-                              padding: '2px 7px', borderRadius: 5,
-                              background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.18)',
-                            }}>
-                              <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#22c55e' }} />
-                              <span style={{ fontSize: 9, fontWeight: 700, color: '#22c55e', textTransform: 'uppercase' }}>Here</span>
-                            </span>
-                          ) : sel ? (
-                            <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-                              <FaElevator style={{ color: '#fafafa', fontSize: 12 }} />
-                            </motion.div>
-                          ) : (
-                            <FaChevronRight style={{ fontSize: 9, color: hov && !off ? '#a1a1aa' : '#3f3f46', transition: 'color 0.15s' }} />
-                          )}
-                        </div>
-
-                        {sel && (
-                          <motion.span style={{
-                            position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)',
-                            width: 3, height: 18, borderRadius: '0 3px 3px 0', background: '#fafafa',
-                          }} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.15 }} />
-                        )}
-                      </motion.button>
+                      />
                     );
                   })}
-                </div>
 
-                {/* footer */}
-                <div style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  padding: '8px 16px', borderTop: '1px solid rgba(255,255,255,0.06)',
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{
-                      fontSize: 9, fontFamily: "'Inter', sans-serif", padding: '2px 5px',
-                      borderRadius: 4, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', color: '#52525b',
-                    }}>ESC</span>
-                    <span style={{ fontSize: 10, color: '#3f3f46' }}>Close</span>
-                  </div>
-                  <span style={{ fontSize: 9, color: 'rgba(255,255,255,0.08)' }}>nex_elevators</span>
+                  {/* animated elevator car */}
+                  {(() => {
+                    const carTopPct = total > 1 ? (1 - tgtIdx / (total - 1)) * 100 : 50;
+                    return (
+                      <motion.div
+                        className="absolute" style={{ left: 1, marginLeft: -14, marginTop: -18 }}
+                        initial={false}
+                        animate={{ top: `${carTopPct}%` }}
+                        transition={{ duration: 0.8, ease: [0.4, 0, 0.2, 1] }}
+                      >
+                        <div
+                          className={`w-7 h-9 rounded-md border border-white/20 flex items-center justify-center transition-all duration-500 ${moving ? 'animate-car-pulse' : ''}`}
+                          style={{
+                            background: 'linear-gradient(180deg, rgb(var(--nex-accent-rgb) / 0.22), rgb(var(--nex-accent-rgb) / 0.06))',
+                            boxShadow: moving ? '0 0 16px rgb(var(--nex-accent-rgb) / 0.30)' : '0 3px 10px rgba(0,0,0,0.4)',
+                          }}
+                        >
+                          <div className="flex gap-0.5 h-1/2">
+                            <span className="w-px h-full rounded-sm bg-white/30" />
+                            <span className="w-1" />
+                            <span className="w-px h-full rounded-sm bg-white/30" />
+                          </div>
+                        </div>
+                        {moving && (
+                          <motion.div
+                            className="absolute inset-0 rounded-md border border-white/30"
+                            animate={{ opacity: [0.5, 0, 0.5], scale: [1, 1.35, 1] }}
+                            transition={{ duration: 1.3, repeat: Infinity, ease: 'easeInOut' }}
+                          />
+                        )}
+                      </motion.div>
+                    );
+                  })()}
                 </div>
               </div>
+              <div className="h-[18px] flex items-center justify-center mt-2">
+                <AnimatePresence>
+                  {moving && selected !== null && (
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-white text-[10px]">
+                      {tgtIdx > curIdx ? <FaArrowUp /> : <FaArrowDown />}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </div>
+
+            {/* ═══ RIGHT PANEL ═══ */}
+            <div className="relative z-10 flex-1 flex flex-col min-w-0">
+
+              {/* header */}
+              <div className="flex items-center justify-between px-4 py-3.5 border-b border-nex-border">
+                <div className="flex items-center gap-2.5">
+                  <motion.div
+                    initial={{ scale: 0.6, opacity: 0, rotate: -12 }}
+                    animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                    transition={spring}
+                    className="w-[34px] h-[34px] rounded-[10px] bg-gradient-accent flex items-center justify-center shadow-glow-accent"
+                  >
+                    <FaElevator className="text-accent-fg text-[14px]" />
+                  </motion.div>
+                  <div>
+                    <div className="text-[14px] font-semibold text-nex-bright leading-tight tracking-tight">{data.name}</div>
+                    <div className="text-[11px] font-medium text-nex-muted leading-tight mt-0.5">{total} {total === 1 ? 'Floor' : 'Floors'}</div>
+                  </div>
+                </div>
+                <motion.button
+                  whileHover={{ rotate: 90 }} whileTap={{ scale: 0.9 }} transition={spring}
+                  onClick={close} className="nex-btn-ghost p-2" title="Close (Esc)"
+                >
+                  <FaXmark className="text-[12px]" />
+                </motion.button>
+              </div>
+
+              {/* status bar */}
+              <div className="flex items-center justify-between px-4 py-2.5 border-b border-nex-border bg-gradient-active">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`w-[7px] h-[7px] rounded-full bg-white transition-all duration-300 ${moving ? 'animate-glow-pulse' : ''}`}
+                    style={{ boxShadow: '0 0 9px rgb(var(--nex-accent-rgb) / 0.7)' }}
+                  />
+                  <span className="text-[11px] font-medium text-nex-muted">{moving ? 'In Transit' : 'Current Floor'}</span>
+                </div>
+                <span className="text-[12px] font-semibold text-nex-bright tabular-nums">{floors[curIdx]?.label ?? '—'}</span>
+              </div>
+
+              {/* floor list */}
+              <motion.div
+                variants={staggerContainer(0.05, 0.05)} initial="hidden" animate="show"
+                className="flex-1 overflow-y-auto px-2.5 pt-2.5 pb-3 max-h-[380px]"
+              >
+                {floors.map((floor, i) => {
+                  const cur = floor.current;
+                  const sel = selected === floor.id;
+                  const hov = hovered === floor.id;
+                  const off = floor.locked || cur || moving;
+
+                  return (
+                    <motion.button
+                      key={floor.id} variants={fadeUp} disabled={off}
+                      onClick={() => pick(floor)}
+                      onMouseEnter={() => setHovered(floor.id)}
+                      onMouseLeave={() => setHovered(null)}
+                      whileHover={!off ? { y: -1 } : undefined}
+                      whileTap={!off ? { scale: 0.99 } : undefined}
+                      transition={spring}
+                      className={`group relative w-full text-left flex items-center gap-3 px-2.5 py-2.5 rounded-nex mb-1 border transition-colors duration-200 ${
+                        sel ? 'border-transparent'
+                        : off ? 'border-transparent cursor-default'
+                        : 'border-nex-border hover:border-nex-border-light bg-white/[0.012] hover:bg-white/[0.04] cursor-pointer'
+                      }`}
+                      style={{ opacity: floor.locked ? 0.4 : 1 }}
+                    >
+                      {sel && (
+                        <motion.span
+                          layoutId="floor-active"
+                          transition={{ type: 'spring', stiffness: 480, damping: 38 }}
+                          className="absolute inset-0 rounded-nex border border-white/25"
+                          style={{
+                            background: 'linear-gradient(120deg, rgb(var(--nex-accent-rgb) / 0.16), rgb(var(--nex-accent-rgb) / 0.04))',
+                            boxShadow: '0 0 0 1px rgb(var(--nex-accent-rgb) / 0.25), 0 10px 28px -14px rgb(var(--nex-accent-rgb) / 0.6)',
+                          }}
+                        />
+                      )}
+
+                      {/* number badge */}
+                      <div className={`relative z-10 w-8 h-8 rounded-lg flex-shrink-0 flex items-center justify-center border transition-all duration-200 ${
+                        cur || sel ? 'bg-white/[0.10] border-white/20' : 'bg-white/[0.03] border-nex-border'
+                      }`}>
+                        <span className={`text-[12px] font-bold tabular-nums transition-colors duration-200 ${cur || sel ? 'text-nex-bright' : 'text-nex-muted'}`}>{i + 1}</span>
+                      </div>
+
+                      {/* text */}
+                      <div className="relative z-10 flex-1 min-w-0">
+                        <div className={`text-[13px] font-medium truncate leading-tight transition-colors ${cur || sel ? 'text-nex-bright' : 'text-nex-text'}`}>{floor.label}</div>
+                        <div className="text-[11px] text-nex-muted leading-tight mt-0.5">
+                          {cur ? 'You are here' : floor.locked ? 'Restricted' : 'Available'}
+                        </div>
+                      </div>
+
+                      {/* right icon */}
+                      <div className="relative z-10 w-9 flex-shrink-0 flex items-center justify-end">
+                        {floor.locked ? (
+                          <FaLock className="text-nex-subtle text-[10px]" />
+                        ) : cur ? (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[5px] bg-white/[0.08] border border-white/20">
+                            <span className="w-[5px] h-[5px] rounded-full bg-white" />
+                            <span className="text-[9px] font-bold text-nex-bright uppercase">Here</span>
+                          </span>
+                        ) : sel ? (
+                          <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+                            <FaElevator className="text-white text-[12px]" />
+                          </motion.div>
+                        ) : (
+                          <FaChevronRight className={`text-[9px] transition-all duration-150 ${hov && !off ? 'text-nex-subtle translate-x-0.5' : 'text-nex-dim'}`} />
+                        )}
+                      </div>
+
+                      {sel && (
+                        <motion.span
+                          className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[18px] rounded-r-[3px] bg-white"
+                          initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.15 }}
+                        />
+                      )}
+                    </motion.button>
+                  );
+                })}
+              </motion.div>
             </div>
           </motion.div>
 
           {/* ═══ TRANSIT OVERLAY ═══ */}
           <AnimatePresence>
             {moving && (
-              <motion.div style={{ position: 'fixed', inset: 0, zIndex: 55, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}
-                initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.4, delay: 0.3 } }} exit={{ opacity: 0, transition: { duration: 0.4 } }}>
-                <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.92)' }} />
-                <motion.div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}
-                  initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.5 }}>
+              <motion.div
+                className="fixed inset-0 z-[55] flex items-center justify-center pointer-events-none"
+                initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.4, delay: 0.3 } }} exit={{ opacity: 0, transition: { duration: 0.4 } }}
+              >
+                <div className="absolute inset-0 bg-black/[0.92]" />
+                <div
+                  className="absolute inset-0 pointer-events-none"
+                  style={{ background: 'radial-gradient(ellipse 600px 500px at 50% 50%, rgb(var(--nex-accent-rgb) / 0.10), transparent 60%)' }}
+                />
+                <motion.div
+                  className="relative flex flex-col items-center gap-3.5"
+                  initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.5 }}
+                >
                   <motion.div animate={{ y: [0, -6, 0] }} transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}>
-                    <div style={{
-                      width: 46, height: 46, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)',
-                    }}>
-                      <FaElevator style={{ color: '#fafafa', fontSize: 18 }} />
+                    <div className="w-[52px] h-[52px] rounded-[14px] bg-gradient-accent flex items-center justify-center shadow-glow-accent animate-glow-pulse">
+                      <FaElevator className="text-accent-fg text-[20px]" />
                     </div>
                   </motion.div>
-                  <div style={{ fontSize: 13, fontWeight: 500, color: '#fafafa' }}>Moving to {floors.find(f => f.id === selected)?.label}</div>
-                  <div style={{ display: 'flex', gap: 4 }}>
+                  <div className="text-[13px] font-semibold text-nex-bright">Moving to {floors.find(f => f.id === selected)?.label}</div>
+                  <div className="flex gap-1">
                     {[0, 1, 2].map(i => (
-                      <motion.span key={i} style={{ width: 4, height: 4, borderRadius: '50%', background: '#71717a' }}
+                      <motion.span key={i} className="w-1 h-1 rounded-full bg-white"
                         animate={{ opacity: [0.2, 1, 0.2] }} transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2 }} />
                     ))}
                   </div>
@@ -327,7 +292,7 @@ export default function ElevatorPanel() {
               </motion.div>
             )}
           </AnimatePresence>
-        </>
+        </motion.div>
       )}
     </AnimatePresence>
   );

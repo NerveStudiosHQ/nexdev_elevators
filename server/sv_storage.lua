@@ -98,8 +98,93 @@ local function ensureMySQL()
     return false
 end
 
+-- Text-family column types large enough to safely hold our JSON blobs.
+-- Anything outside this set (e.g. an accidental VARCHAR/INT) would truncate or
+-- break JSON, so it gets widened back to LONGTEXT during the self-heal pass.
+local function isJsonSafeType(t)
+    return t == 'text' or t == 'mediumtext' or t == 'longtext'
+end
+
+-- ── SCHEMA BOOTSTRAP + SELF-HEAL ─────────────────────────────
+-- Runs on every SQL startup:
+--   1. Auto-creates the table on first run — no manual schema import needed.
+--   2. Introspects the live columns and repairs them if any were dropped,
+--      never added, or set to an incompatible type. A screwed-up table
+--      heals itself instead of throwing on the next read/write.
+-- The pass is idempotent: once everything matches, it makes zero changes.
+local function ensureSchema()
+    if not ensureMySQL() then return false end
+
+    -- 1) First-run auto-inject.
+    MySQL.query.await(([[
+        CREATE TABLE IF NOT EXISTS `%s` (
+            `id`           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `name`         VARCHAR(100) NOT NULL,
+            `job_required` LONGTEXT     DEFAULT NULL,
+            `floors`       LONGTEXT     NOT NULL,
+            `created_at`   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    ]]):format(SQL_TABLE))
+
+    -- 2) Read the actual column layout from the information schema.
+    local cols = MySQL.query.await([[
+        SELECT COLUMN_NAME, DATA_TYPE
+        FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?
+    ]], { SQL_TABLE }) or {}
+
+    local have = {}
+    for _, c in ipairs(cols) do
+        have[string.lower(c.COLUMN_NAME)] = string.lower(c.DATA_TYPE or '')
+    end
+
+    local fixes = 0
+    local function alter(stmt)
+        MySQL.query.await(stmt)
+        fixes = fixes + 1
+    end
+
+    -- name — short string
+    if not have['name'] then
+        alter(("ALTER TABLE `%s` ADD COLUMN `name` VARCHAR(100) NOT NULL DEFAULT '' AFTER `id`"):format(SQL_TABLE))
+    elseif have['name'] == 'int' or have['name'] == 'bigint' or have['name'] == 'tinyint'
+        or have['name'] == 'decimal' or have['name'] == 'float' or have['name'] == 'double' then
+        alter(("ALTER TABLE `%s` MODIFY COLUMN `name` VARCHAR(100) NOT NULL"):format(SQL_TABLE))
+    end
+
+    -- job_required — JSON blob (nullable)
+    if not have['job_required'] then
+        alter(("ALTER TABLE `%s` ADD COLUMN `job_required` LONGTEXT DEFAULT NULL AFTER `name`"):format(SQL_TABLE))
+    elseif not isJsonSafeType(have['job_required']) then
+        alter(("ALTER TABLE `%s` MODIFY COLUMN `job_required` LONGTEXT DEFAULT NULL"):format(SQL_TABLE))
+    end
+
+    -- floors — JSON blob (required)
+    if not have['floors'] then
+        alter(("ALTER TABLE `%s` ADD COLUMN `floors` LONGTEXT NOT NULL AFTER `job_required`"):format(SQL_TABLE))
+    elseif not isJsonSafeType(have['floors']) then
+        alter(("ALTER TABLE `%s` MODIFY COLUMN `floors` LONGTEXT NOT NULL"):format(SQL_TABLE))
+    end
+
+    -- created_at — timestamp
+    if not have['created_at'] then
+        alter(("ALTER TABLE `%s` ADD COLUMN `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP AFTER `floors`"):format(SQL_TABLE))
+    end
+
+    if fixes > 0 then
+        print(('^3[nex_elevators] Schema self-heal: applied %d column fix(es) to `%s`.^0'):format(fixes, SQL_TABLE))
+    else
+        print(('[nex_elevators] SQL schema verified OK (`%s`).'):format(SQL_TABLE))
+    end
+    return true
+end
+
 function SqlBackend.load()
     if not ensureMySQL() then return end
+
+    -- Create/repair the table before touching it.
+    ensureSchema()
 
     local rows = MySQL.query.await(
         ('SELECT id, name, job_required, floors FROM %s ORDER BY id ASC'):format(SQL_TABLE)

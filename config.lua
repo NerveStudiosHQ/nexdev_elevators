@@ -4,12 +4,28 @@ Config = {}
 Config.Framework = "qbox"
 
 -- ═══════════════════════════════════════════════════════════
+-- UI THEME
+-- The elevator panel + admin menu are a black + single-accent design. By
+-- default that accent is white; set it to ANY color and every accented element
+-- (the elevator car & track, headings, number badges, buttons, glows, borders,
+-- selection highlights, the moving-floor overlay) recolors to match. Text that
+-- sits on top of the accent fill auto-switches between black/white for
+-- readability, so any color stays legible.
+--
+-- Accepts a hex string ('#E11D48', '#0EA5E9', '#FFFFFF') or an "R,G,B" triplet
+-- ('225,29,72'). Tip: pick a bright/vivid color — the design is tuned for the
+-- accent to read as a light highlight against the near-black background.
+Config.Theme = {
+    AccentColor = '#FFFFFF',
+}
+
+-- ═══════════════════════════════════════════════════════════
 -- STORAGE BACKEND
 -- 'json' - saves to data/elevators.json (no dependencies)
 -- 'sql'  - saves to MySQL via oxmysql (run install/schema.sql once)
 -- ═══════════════════════════════════════════════════════════
 ---@type 'json'|'sql'
-Config.Storage = 'json'
+Config.Storage = 'sql'
 
 -- Debug mode: enables zone debug drawing
 Config.Debug = false
