@@ -3,7 +3,7 @@ game 'gta5'
 lua54 'yes'
 
 name 'nex_elevators'
-author 'NEX Development | Donk'
+author 'NEX.dev (donk & wreckz)'
 version '1.0.3'
 description 'Premium Elevator System with Custom UI | Multi-Framework'
 
