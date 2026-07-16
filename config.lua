@@ -51,34 +51,20 @@ Config.Sound = {
 }
 
 -- ═══════════════════════════════════════════════════════════
--- LOCALE / TEXT STRINGS
--- All user-facing text. Edit freely to localize or rebrand.
+-- LOCALE
+-- All user-facing text lives in locales/<code>.json (see locales/en.json).
+-- To add a language: copy locales/en.json to locales/<code>.json (e.g.
+-- locales/de.json), translate the values (keep the keys and the %s
+-- placeholders), and set Config.Locale to that code. Missing keys fall
+-- back to English automatically.
 -- ═══════════════════════════════════════════════════════════
-Config.Locale = {
-    -- TextUI prompts (%s = elevator name)
-    prompt_open_elevator = '[E] - Elevator: %s',
-    prompt_confirm_floor = '[E] - Confirm Floor Position  |  [Backspace] - Cancel',
+Config.Locale = 'en'
 
-    -- TextUI icons (FontAwesome names by default — match your UI backend)
-    icon_elevator = 'elevator',
-    icon_grab     = 'location-crosshairs',
-
-    -- Player-facing notifications
-    elevator_not_authorized = 'You are not authorized to use this elevator.',
-    floor_not_authorized    = 'You do not have access to this floor.',
-    access_denied           = 'Access denied.',
-    elevator_cooldown       = 'Please wait before using the elevator again.',
-    invalid_elevator        = 'Invalid elevator.',
-    invalid_floor           = 'Invalid floor.',
-    admin_required          = 'Admin access required.',
-
-    -- Admin panel responses
-    admin_invalid_data = 'Invalid elevator data. Need a name and at least 1 floor.',
-    admin_invalid_id   = 'Invalid ID.',
-    admin_not_found    = 'Elevator not found.',
-    admin_created      = 'Elevator created successfully!',
-    admin_updated      = 'Elevator updated!',
-    admin_deleted      = 'Elevator deleted!',
+-- TextUI icons (FontAwesome names by default — match your UI backend).
+-- These are identifiers, not translatable text, so they live here.
+Config.Icons = {
+    elevator = 'elevator',            -- elevator interaction prompt
+    grab     = 'location-crosshairs', -- admin "confirm floor position" prompt
 }
 
 --[[

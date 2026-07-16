@@ -1,0 +1,92 @@
+{
+  "prompt": {
+    "open_elevator": "[E] - Ascensor: %s",
+    "confirm_floor": "[E] - Confirmar posición del piso  |  [Retroceso] - Cancelar"
+  },
+  "notify": {
+    "elevator_not_authorized": "No estás autorizado para usar este ascensor.",
+    "floor_not_authorized": "No tienes acceso a este piso.",
+    "access_denied": "Acceso denegado.",
+    "elevator_cooldown": "Espera un momento antes de volver a usar el ascensor.",
+    "invalid_elevator": "Ascensor no válido.",
+    "invalid_floor": "Piso no válido.",
+    "admin_required": "Se requiere acceso de administrador."
+  },
+  "admin": {
+    "invalid_data": "Datos del ascensor no válidos. Se necesita un nombre y al menos 1 piso.",
+    "invalid_id": "ID no válido.",
+    "not_found": "Ascensor no encontrado.",
+    "created": "¡Ascensor creado con éxito!",
+    "updated": "¡Ascensor actualizado!",
+    "deleted": "¡Ascensor eliminado!"
+  },
+  "command": {
+    "elevatoradmin_help": "Abre el panel de administración de ascensores"
+  },
+  "ui": {
+    "elevator": {
+      "floor_singular": "Piso",
+      "floor_plural": "Pisos",
+      "close": "Cerrar (Esc)",
+      "in_transit": "En movimiento",
+      "current_floor": "Piso actual",
+      "you_are_here": "Estás aquí",
+      "restricted": "Restringido",
+      "available": "Disponible",
+      "here": "Aquí",
+      "moving_to": "Viajando a %s"
+    },
+    "admin": {
+      "title": "Gestor de Ascensores",
+      "subtitle": "Control de administrador",
+      "close": "Cerrar (Esc)",
+      "back": "Volver (Esc)",
+      "elevators": "Ascensores",
+      "empty_list": "Aún no hay ascensores.",
+      "empty_list_hint": "Crea uno para empezar.",
+      "floor_singular": "piso",
+      "floor_plural": "pisos",
+      "new_elevator": "Nuevo ascensor",
+      "create_title": "Crear ascensor",
+      "edit_title": "Editar ascensor",
+      "create_subtitle": "Define un nuevo ascensor y sus pisos",
+      "editing": "Editando %s",
+      "name_label": "Nombre del ascensor",
+      "name_placeholder": "p. ej. Los Santos Tower",
+      "min_grade": "Rango mínimo",
+      "job_label": "Restricción de trabajo",
+      "job_optional": "(opcional — déjalo en blanco para acceso público)",
+      "job_placeholder": "p. ej. police",
+      "floors_label": "Pisos",
+      "add_position": "Añadir posición",
+      "no_floors": "Aún no hay pisos",
+      "no_floors_hint": "Haz clic en “Añadir posición”, camina hasta el lugar y pulsa E",
+      "new_floor_name": "Piso %s",
+      "floor_name_placeholder": "Nombre del piso",
+      "floor_job_placeholder": "Trabajo del piso (opcional)",
+      "grade_placeholder": "Rg.",
+      "teleport_here": "Teletransportarse aquí",
+      "remove_floor": "Eliminar piso",
+      "name_required": "Introduce un nombre para guardar este ascensor.",
+      "cancel": "Cancelar",
+      "save_changes": "Guardar cambios",
+      "grade_plus": "rango %s+",
+      "public_access": "Acceso público",
+      "teleport": "Teletransportar",
+      "teleport_to_elevator": "Teletransportarse a este ascensor",
+      "teleport_to_floor": "Teletransportarse a este piso",
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "delete_confirm": "¿Eliminar “%s”?",
+      "confirm": "Confirmar",
+      "stat_floors": "Pisos",
+      "stat_restricted": "Restringidos",
+      "stat_access": "Acceso",
+      "public": "Público",
+      "floors_destinations": "Pisos y destinos",
+      "select_title": "Selecciona un ascensor",
+      "select_hint_1": "Elige uno de la lista para gestionar sus pisos y teletransportarte,",
+      "select_hint_2": "o crea un nuevo ascensor desde cero."
+    }
+  }
+}

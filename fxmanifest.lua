@@ -10,6 +10,7 @@ description 'Premium Elevator System with Custom UI | Multi-Framework'
 shared_scripts {
     '@ox_lib/init.lua',
     'config.lua',
+    'shared/locale.lua',
 }
 
 client_scripts {
@@ -29,6 +30,7 @@ files {
     'web/build/index.html',
     'web/build/assets/*.js',
     'web/build/assets/*.css',
+    'locales/*.json',
 }
 
 escrow_ignore {

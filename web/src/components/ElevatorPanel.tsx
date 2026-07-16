@@ -3,11 +3,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useNuiEvent } from '../utils/useNuiEvent';
 import { fetchNui } from '../utils/fetchNui';
 import { applyAccent } from '../utils/theme';
+import { setLocale, t } from '../utils/locale';
 import { spring, staggerContainer, fadeUp } from '../utils/motion';
 import { FaXmark, FaLock, FaChevronRight, FaArrowUp, FaArrowDown, FaElevator } from 'react-icons/fa6';
 
 interface ElevatorFloor { id: number; label: string; locked: boolean; current: boolean; }
-interface ElevatorData { id: string; name: string; currentFloor: number; floors: ElevatorFloor[]; accent?: string; }
+interface ElevatorData { id: string; name: string; currentFloor: number; floors: ElevatorFloor[]; accent?: string; locale?: unknown; }
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -20,6 +21,7 @@ export default function ElevatorPanel() {
 
   useNuiEvent<ElevatorData>('openElevator', (d) => {
     applyAccent(d?.accent);
+    setLocale(d?.locale);
     setData(d); setSelected(null); setMoving(false); setHovered(null); setVisible(true);
   });
   useNuiEvent('closeElevator', () => setVisible(false));
@@ -152,12 +154,12 @@ export default function ElevatorPanel() {
                   </motion.div>
                   <div>
                     <div className="text-[14px] font-semibold text-nex-bright leading-tight tracking-tight">{data.name}</div>
-                    <div className="text-[11px] font-medium text-nex-muted leading-tight mt-0.5">{total} {total === 1 ? 'Floor' : 'Floors'}</div>
+                    <div className="text-[11px] font-medium text-nex-muted leading-tight mt-0.5">{total} {total === 1 ? t('elevator.floor_singular') : t('elevator.floor_plural')}</div>
                   </div>
                 </div>
                 <motion.button
                   whileHover={{ rotate: 90 }} whileTap={{ scale: 0.9 }} transition={spring}
-                  onClick={close} className="nex-btn-ghost p-2" title="Close (Esc)"
+                  onClick={close} className="nex-btn-ghost p-2" title={t('elevator.close')}
                 >
                   <FaXmark className="text-[12px]" />
                 </motion.button>
@@ -170,7 +172,7 @@ export default function ElevatorPanel() {
                     className={`w-[7px] h-[7px] rounded-full bg-white transition-all duration-300 ${moving ? 'animate-glow-pulse' : ''}`}
                     style={{ boxShadow: '0 0 9px rgb(var(--nex-accent-rgb) / 0.7)' }}
                   />
-                  <span className="text-[11px] font-medium text-nex-muted">{moving ? 'In Transit' : 'Current Floor'}</span>
+                  <span className="text-[11px] font-medium text-nex-muted">{moving ? t('elevator.in_transit') : t('elevator.current_floor')}</span>
                 </div>
                 <span className="text-[12px] font-semibold text-nex-bright tabular-nums">{floors[curIdx]?.label ?? '—'}</span>
               </div>
@@ -225,7 +227,7 @@ export default function ElevatorPanel() {
                       <div className="relative z-10 flex-1 min-w-0">
                         <div className={`text-[13px] font-medium truncate leading-tight transition-colors ${cur || sel ? 'text-nex-bright' : 'text-nex-text'}`}>{floor.label}</div>
                         <div className="text-[11px] text-nex-muted leading-tight mt-0.5">
-                          {cur ? 'You are here' : floor.locked ? 'Restricted' : 'Available'}
+                          {cur ? t('elevator.you_are_here') : floor.locked ? t('elevator.restricted') : t('elevator.available')}
                         </div>
                       </div>
 
@@ -236,7 +238,7 @@ export default function ElevatorPanel() {
                         ) : cur ? (
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[5px] bg-white/[0.08] border border-white/20">
                             <span className="w-[5px] h-[5px] rounded-full bg-white" />
-                            <span className="text-[9px] font-bold text-nex-bright uppercase">Here</span>
+                            <span className="text-[9px] font-bold text-nex-bright uppercase">{t('elevator.here')}</span>
                           </span>
                         ) : sel ? (
                           <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
@@ -281,7 +283,7 @@ export default function ElevatorPanel() {
                       <FaElevator className="text-accent-fg text-[20px]" />
                     </div>
                   </motion.div>
-                  <div className="text-[13px] font-semibold text-nex-bright">Moving to {floors.find(f => f.id === selected)?.label}</div>
+                  <div className="text-[13px] font-semibold text-nex-bright">{t('elevator.moving_to', floors.find(f => f.id === selected)?.label ?? '')}</div>
                   <div className="flex gap-1">
                     {[0, 1, 2].map(i => (
                       <motion.span key={i} className="w-1 h-1 rounded-full bg-white"

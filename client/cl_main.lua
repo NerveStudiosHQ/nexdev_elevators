@@ -43,8 +43,8 @@ function CreateAllZones()
                     inZone = true
                     currentElevator = elevatorIndex
                     currentFloorIndex = floorIndex
-                    Bridge.ShowTextUI(string.format(Config.Locale.prompt_open_elevator, elevator.name), {
-                        icon = Config.Locale.icon_elevator,
+                    Bridge.ShowTextUI(L('prompt.open_elevator', elevator.name), {
+                        icon = Config.Icons.elevator,
                     })
                 end,
                 onExit = function()
@@ -110,7 +110,7 @@ function OpenElevator()
     -- Check elevator-level job requirement
     if elevator.jobRequired then
         if not Bridge.HasJob(elevator.jobRequired.name, elevator.jobRequired.minGrade) then
-            Bridge.Notify(Config.Locale.elevator_not_authorized, 'error')
+            Bridge.Notify(L('notify.elevator_not_authorized'), 'error')
             return
         end
     end
@@ -137,6 +137,7 @@ function OpenElevator()
         currentFloor = currentFloorIndex,
         floors = floors,
         accent = (Config.Theme and Config.Theme.AccentColor) or '#FFFFFF',
+        locale = L('ui'),
     }
 
     PlaySound('enter')
@@ -159,6 +160,7 @@ RegisterNetEvent('nex_elevators:client:adminData', function(data)
     SendNUIMessage({ action = 'openAdmin', data = {
         elevators = data,
         accent = (Config.Theme and Config.Theme.AccentColor) or '#FFFFFF',
+        locale = L('ui'),
     } })
 end)
 
@@ -194,7 +196,7 @@ RegisterNUICallback('selectFloor', function(data, cb)
     -- Validate permissions client-side
     if elevator.jobRequired then
         if not Bridge.HasJob(elevator.jobRequired.name, elevator.jobRequired.minGrade) then
-            Bridge.Notify(Config.Locale.access_denied, 'error')
+            Bridge.Notify(L('notify.access_denied'), 'error')
             CloseElevator()
             return
         end
@@ -202,7 +204,7 @@ RegisterNUICallback('selectFloor', function(data, cb)
 
     if targetFloor.jobRequired then
         if not Bridge.HasJob(targetFloor.jobRequired.name, targetFloor.jobRequired.minGrade) then
-            Bridge.Notify(Config.Locale.floor_not_authorized, 'error')
+            Bridge.Notify(L('notify.floor_not_authorized'), 'error')
             CloseElevator()
             return
         end
@@ -245,8 +247,8 @@ RegisterNUICallback('adminStartGrab', function(_, cb)
     SetNuiFocus(false, false)
     isGrabbing = true
 
-    Bridge.ShowTextUI(Config.Locale.prompt_confirm_floor, {
-        icon = Config.Locale.icon_grab,
+    Bridge.ShowTextUI(L('prompt.confirm_floor'), {
+        icon = Config.Icons.grab,
     })
 
     -- Wait for keypress in a thread
@@ -279,6 +281,7 @@ RegisterNUICallback('adminStartGrab', function(_, cb)
                 SendNUIMessage({ action = 'openAdmin', data = {
                     elevators = Elevators,
                     accent = (Config.Theme and Config.Theme.AccentColor) or '#FFFFFF',
+                    locale = L('ui'),
                 } })
 
             elseif IsControlJustPressed(0, 177) then -- Backspace
@@ -292,6 +295,7 @@ RegisterNUICallback('adminStartGrab', function(_, cb)
                 SendNUIMessage({ action = 'openAdmin', data = {
                     elevators = Elevators,
                     accent = (Config.Theme and Config.Theme.AccentColor) or '#FFFFFF',
+                    locale = L('ui'),
                 } })
             end
         end
@@ -323,8 +327,12 @@ RegisterNUICallback('adminTeleport', function(data, cb)
 end)
 
 RegisterNUICallback('init', function(_, cb)
-    -- Hand the UI its accent color so every "white" element themes to match.
-    cb({ accent = (Config.Theme and Config.Theme.AccentColor) or '#FFFFFF' })
+    -- Hand the UI its accent color so every "white" element themes to match,
+    -- plus the active UI locale strings.
+    cb({
+        accent = (Config.Theme and Config.Theme.AccentColor) or '#FFFFFF',
+        locale = L('ui'),
+    })
 end)
 
 -- ═══════════════════════════════════════════════════════════
@@ -373,7 +381,7 @@ end)
 RegisterNetEvent('nex_elevators:client:denied', function(reason)
     CloseElevator()
     CloseAdmin()
-    Bridge.Notify(reason or Config.Locale.access_denied, 'error')
+    Bridge.Notify(reason or L('notify.access_denied'), 'error')
 end)
 
 -- ═══════════════════════════════════════════════════════════

@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useNuiEvent } from '../utils/useNuiEvent';
 import { fetchNui } from '../utils/fetchNui';
 import { applyAccent } from '../utils/theme';
+import { setLocale, t } from '../utils/locale';
 import { spring, staggerContainer, fadeUp, scaleIn } from '../utils/motion';
 import {
   FaGear, FaXmark, FaPlus, FaTrash, FaPenToSquare, FaFloppyDisk,
@@ -15,11 +16,11 @@ interface Coords { x: number; y: number; z: number }
 interface JobReq { name: string; minGrade: number }
 interface FloorData { label: string; coords: Coords; heading: number; jobRequired?: JobReq | null }
 interface ElevatorData { name: string; jobRequired?: JobReq | null; floors: FloorData[] }
-type AdminPayload = ElevatorData[] | { elevators: ElevatorData[]; accent?: string };
+type AdminPayload = ElevatorData[] | { elevators: ElevatorData[]; accent?: string; locale?: unknown };
 type Mode = 'view' | 'edit' | 'create';
 
-const parsePayload = (d: AdminPayload): { elevators: ElevatorData[]; accent?: string } =>
-  Array.isArray(d) ? { elevators: d } : { elevators: d?.elevators ?? [], accent: d?.accent };
+const parsePayload = (d: AdminPayload): { elevators: ElevatorData[]; accent?: string; locale?: unknown } =>
+  Array.isArray(d) ? { elevators: d } : { elevators: d?.elevators ?? [], accent: d?.accent, locale: d?.locale };
 
 const fmt = (c: Coords, h: number) => `${c.x.toFixed(1)}, ${c.y.toFixed(1)}, ${c.z.toFixed(1)} · ${h.toFixed(0)}°`;
 
@@ -40,8 +41,9 @@ export default function AdminPanel() {
   const [formFloors, setFormFloors] = useState<FloorData[]>([]);
 
   useNuiEvent<AdminPayload>('openAdmin', (d) => {
-    const { elevators: list, accent } = parsePayload(d);
+    const { elevators: list, accent, locale } = parsePayload(d);
     applyAccent(accent);
+    setLocale(locale);
     setElevators(list);
     if (!grabbing) { setMode('view'); setSelected(list.length ? 0 : null); reset(); }
     setGrabbing(false); setVisible(true);
@@ -55,7 +57,7 @@ export default function AdminPanel() {
     setSelected(prev => !list.length ? null : prev == null ? 0 : Math.min(prev, list.length - 1));
   });
   useNuiEvent<Coords & { heading: number }>('adminCoordsResult', (d) => {
-    setFormFloors(p => [...p, { label: `Floor ${p.length + 1}`, coords: { x: d.x, y: d.y, z: d.z }, heading: d.heading, jobRequired: null }]);
+    setFormFloors(p => [...p, { label: t('admin.new_floor_name', p.length + 1), coords: { x: d.x, y: d.y, z: d.z }, heading: d.heading, jobRequired: null }]);
   });
 
   const close = useCallback(() => { setVisible(false); setConfirmDel(false); setGrabbing(false); fetchNui('closeAdmin'); }, []);
@@ -119,25 +121,25 @@ export default function AdminPanel() {
                     <FaGear className="text-accent-fg text-[17px]" />
                   </motion.div>
                   <div>
-                    <h1 className="text-[14px] font-bold text-nex-bright tracking-tight leading-none">Elevator Manager</h1>
-                    <p className="text-[11px] text-nex-muted mt-1.5">Admin Control</p>
+                    <h1 className="text-[14px] font-bold text-nex-bright tracking-tight leading-none">{t('admin.title')}</h1>
+                    <p className="text-[11px] text-nex-muted mt-1.5">{t('admin.subtitle')}</p>
                   </div>
                 </div>
-                <motion.button whileHover={{ rotate: 90 }} whileTap={{ scale: 0.9 }} transition={spring} onClick={close} className="nex-btn-ghost p-2" title="Close (Esc)">
+                <motion.button whileHover={{ rotate: 90 }} whileTap={{ scale: 0.9 }} transition={spring} onClick={close} className="nex-btn-ghost p-2" title={t('admin.close')}>
                   <FaXmark className="text-[15px]" />
                 </motion.button>
               </header>
 
               <div className="px-5 pb-2.5 flex items-center justify-between">
-                <h2 className="nex-section-header uppercase tracking-[0.08em]">Elevators</h2>
+                <h2 className="nex-section-header uppercase tracking-[0.08em]">{t('admin.elevators')}</h2>
                 <span className="text-[10px] text-nex-subtle font-semibold tabular-nums bg-white/[0.06] border border-nex-border rounded-full px-2 py-0.5">{elevators.length}</span>
               </div>
 
               <motion.nav variants={staggerContainer(0.05, 0.05)} initial="hidden" animate="show" className="flex-1 overflow-y-auto px-3 pb-3 space-y-2">
                 {elevators.length === 0 && (
                   <div className="text-center py-14 px-6">
-                    <div className="text-[12px] text-nex-muted leading-relaxed">No elevators yet.
-                      <div className="text-nex-dim mt-1 text-[11px]">Create one to get started.</div>
+                    <div className="text-[12px] text-nex-muted leading-relaxed">{t('admin.empty_list')}
+                      <div className="text-nex-dim mt-1 text-[11px]">{t('admin.empty_list_hint')}</div>
                     </div>
                   </div>
                 )}
@@ -160,7 +162,7 @@ export default function AdminPanel() {
                       <div className="relative z-10 flex-1 min-w-0">
                         <div className={`text-[13px] font-semibold truncate ${active ? 'text-nex-bright' : 'text-nex-text'}`}>{e.name}</div>
                         <div className="text-[11px] text-nex-muted mt-0.5 flex items-center gap-2">
-                          <span>{e.floors.length} floor{e.floors.length === 1 ? '' : 's'}</span>
+                          <span>{e.floors.length} {e.floors.length === 1 ? t('admin.floor_singular') : t('admin.floor_plural')}</span>
                           {e.jobRequired && (<><span className="w-0.5 h-0.5 rounded-full bg-nex-dim" /><span className="uppercase tracking-[0.06em] font-semibold text-nex-subtle">{e.jobRequired.name}</span></>)}
                         </div>
                       </div>
@@ -172,7 +174,7 @@ export default function AdminPanel() {
 
               <footer className="p-3 border-t border-nex-border">
                 <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }} transition={spring} onClick={startCreate} className="nex-btn-primary w-full py-2.5">
-                  <FaPlus className="text-[14px]" /> New Elevator
+                  <FaPlus className="text-[14px]" /> {t('admin.new_elevator')}
                 </motion.button>
               </footer>
             </aside>
@@ -183,38 +185,38 @@ export default function AdminPanel() {
                 {(mode === 'edit' || mode === 'create') ? (
                   <motion.div key="form" variants={scaleIn} initial="hidden" animate="show" exit={{ opacity: 0, y: 8, transition: { duration: 0.15 } }} className="h-full flex flex-col">
                     <header className="px-7 py-5 border-b border-nex-border flex items-center gap-3">
-                      <motion.button whileHover={{ x: -2 }} whileTap={{ scale: 0.92 }} transition={spring} onClick={() => { setMode('view'); reset(); }} className="nex-btn-ghost p-2" title="Back (Esc)">
+                      <motion.button whileHover={{ x: -2 }} whileTap={{ scale: 0.92 }} transition={spring} onClick={() => { setMode('view'); reset(); }} className="nex-btn-ghost p-2" title={t('admin.back')}>
                         <FaChevronLeft className="text-[14px]" />
                       </motion.button>
                       <div>
-                        <h2 className="text-[16px] font-bold text-nex-bright tracking-tight leading-none">{mode === 'create' ? 'Create Elevator' : 'Edit Elevator'}</h2>
-                        <p className="text-[11px] text-nex-muted mt-1.5">{mode === 'create' ? 'Define a new elevator and its floors' : `Editing ${formName || '…'}`}</p>
+                        <h2 className="text-[16px] font-bold text-nex-bright tracking-tight leading-none">{mode === 'create' ? t('admin.create_title') : t('admin.edit_title')}</h2>
+                        <p className="text-[11px] text-nex-muted mt-1.5">{mode === 'create' ? t('admin.create_subtitle') : t('admin.editing', formName || '…')}</p>
                       </div>
                     </header>
 
                     <div className="flex-1 overflow-y-auto px-7 py-5 space-y-5">
                       <div className="grid grid-cols-[1fr_auto] gap-3">
                         <div>
-                          <label className="nex-label">Elevator Name</label>
-                          <input value={formName} onChange={e => setFormName(e.target.value)} placeholder="e.g. Los Santos Tower" className="nex-input" />
+                          <label className="nex-label">{t('admin.name_label')}</label>
+                          <input value={formName} onChange={e => setFormName(e.target.value)} placeholder={t('admin.name_placeholder')} className="nex-input" />
                         </div>
                         <div className="w-[120px]">
-                          <label className="nex-label">Min Grade</label>
+                          <label className="nex-label">{t('admin.min_grade')}</label>
                           <input type="number" value={formGrade} onChange={e => setFormGrade(e.target.value)} placeholder="0" className="nex-input text-center" />
                         </div>
                       </div>
                       <div>
-                        <label className="nex-label">Job Restriction <span className="text-nex-dim font-normal normal-case">(optional — leave blank for public)</span></label>
-                        <input value={formJob} onChange={e => setFormJob(e.target.value)} placeholder="e.g. police" className="nex-input" />
+                        <label className="nex-label">{t('admin.job_label')} <span className="text-nex-dim font-normal normal-case">{t('admin.job_optional')}</span></label>
+                        <input value={formJob} onChange={e => setFormJob(e.target.value)} placeholder={t('admin.job_placeholder')} className="nex-input" />
                       </div>
 
                       <div className="h-px bg-nex-border" />
 
                       <div>
                         <div className="flex items-center justify-between mb-3">
-                          <label className="nex-label !mb-0 flex items-center gap-2"><FaLayerGroup className="text-[12px] text-nex-muted" /> Floors ({formFloors.length})</label>
+                          <label className="nex-label !mb-0 flex items-center gap-2"><FaLayerGroup className="text-[12px] text-nex-muted" /> {t('admin.floors_label')} ({formFloors.length})</label>
                           <motion.button whileHover={{ y: -1 }} whileTap={{ scale: 0.97 }} transition={spring} onClick={grab} className="nex-btn !px-3.5 !py-2 !text-[12px]">
-                            <FaLocationCrosshairs className="text-[12px]" /> Add Position
+                            <FaLocationCrosshairs className="text-[12px]" /> {t('admin.add_position')}
                           </motion.button>
                         </div>
 
@@ -223,8 +225,8 @@ export default function AdminPanel() {
                             <div className="w-11 h-11 rounded-2xl bg-gradient-accent flex items-center justify-center shadow-glow-accent animate-glow-pulse mb-1">
                               <FaLocationCrosshairs className="text-accent-fg text-[16px]" />
                             </div>
-                            <span className="text-[12px] text-nex-subtle font-medium">No floors yet</span>
-                            <span className="text-[11px] text-nex-dim">Click “Add Position”, walk to the spot &amp; press E</span>
+                            <span className="text-[12px] text-nex-subtle font-medium">{t('admin.no_floors')}</span>
+                            <span className="text-[11px] text-nex-dim">{t('admin.no_floors_hint')}</span>
                           </div>
                         ) : (
                           <motion.div variants={staggerContainer(0.04, 0.02)} initial="hidden" animate="show" className="space-y-2">
@@ -235,21 +237,21 @@ export default function AdminPanel() {
                                     <span className="text-[11px] font-bold tabular-nums text-nex-subtle">{i + 1}</span>
                                   </div>
                                   <div className="flex-1 min-w-0 space-y-2">
-                                    <input type="text" value={fl.label} onChange={e => updFloor(i, { label: e.target.value })} className="nex-input !py-2 !text-[12px]" placeholder="Floor name" />
+                                    <input type="text" value={fl.label} onChange={e => updFloor(i, { label: e.target.value })} className="nex-input !py-2 !text-[12px]" placeholder={t('admin.floor_name_placeholder')} />
                                     <div className="text-[10px] tabular-nums text-nex-dim flex items-center gap-1.5 px-0.5">
                                       <FaLocationArrow className="text-[8px]" /> {fmt(fl.coords, fl.heading)}
                                     </div>
                                     <div className="flex gap-2">
-                                      <input type="text" value={fl.jobRequired?.name || ''} onChange={e => { const v = e.target.value.trim(); updFloor(i, { jobRequired: v ? { name: v, minGrade: fl.jobRequired?.minGrade ?? 0 } : null }); }} className="nex-input !py-2 !text-[11px] flex-1" placeholder="Floor job (optional)" />
-                                      <input type="number" value={fl.jobRequired?.minGrade ?? ''} onChange={e => { if (!fl.jobRequired?.name) return; updFloor(i, { jobRequired: { name: fl.jobRequired.name, minGrade: parseInt(e.target.value) || 0 } }); }} className="nex-input !py-2 !text-[11px] w-[58px] text-center" placeholder="Gr." />
+                                      <input type="text" value={fl.jobRequired?.name || ''} onChange={e => { const v = e.target.value.trim(); updFloor(i, { jobRequired: v ? { name: v, minGrade: fl.jobRequired?.minGrade ?? 0 } : null }); }} className="nex-input !py-2 !text-[11px] flex-1" placeholder={t('admin.floor_job_placeholder')} />
+                                      <input type="number" value={fl.jobRequired?.minGrade ?? ''} onChange={e => { if (!fl.jobRequired?.name) return; updFloor(i, { jobRequired: { name: fl.jobRequired.name, minGrade: parseInt(e.target.value) || 0 } }); }} className="nex-input !py-2 !text-[11px] w-[58px] text-center" placeholder={t('admin.grade_placeholder')} />
                                     </div>
                                   </div>
                                   <div className="flex flex-col gap-1.5 flex-shrink-0">
-                                    <button onClick={() => tp(fl.coords, fl.heading)} title="Teleport here"
+                                    <button onClick={() => tp(fl.coords, fl.heading)} title={t('admin.teleport_here')}
                                       className="w-7 h-7 rounded-lg flex items-center justify-center bg-white/[0.05] border border-nex-border text-nex-muted hover:text-nex-bright hover:border-nex-border-bright hover:bg-white/[0.10] transition-colors cursor-pointer">
                                       <FaLocationArrow className="text-[10px]" />
                                     </button>
-                                    <button onClick={() => setFormFloors(p => p.filter((_, j) => j !== i))} title="Remove floor"
+                                    <button onClick={() => setFormFloors(p => p.filter((_, j) => j !== i))} title={t('admin.remove_floor')}
                                       className="w-7 h-7 rounded-lg flex items-center justify-center bg-white/[0.05] border border-nex-border text-nex-muted hover:text-nex-bright hover:border-nex-border-bright hover:bg-white/[0.10] transition-colors cursor-pointer">
                                       <FaXmark className="text-[11px]" />
                                     </button>
@@ -266,16 +268,16 @@ export default function AdminPanel() {
                           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
                             className="flex items-center gap-2 px-3 py-2.5 rounded-nex bg-white/[0.04] border border-nex-border-light">
                             <FaTriangleExclamation className="text-nex-bright text-[12px] flex-shrink-0" />
-                            <span className="text-[12px] text-nex-subtle">Enter a name to save this elevator.</span>
+                            <span className="text-[12px] text-nex-subtle">{t('admin.name_required')}</span>
                           </motion.div>
                         )}
                       </AnimatePresence>
                     </div>
 
                     <footer className="px-7 py-4 border-t border-nex-border flex items-center gap-2">
-                      <button onClick={() => { setMode('view'); reset(); }} className="nex-btn flex-1">Cancel</button>
+                      <button onClick={() => { setMode('view'); reset(); }} className="nex-btn flex-1">{t('admin.cancel')}</button>
                       <motion.button whileHover={canSave ? { y: -1 } : undefined} whileTap={canSave ? { scale: 0.98 } : undefined} transition={spring} onClick={save} disabled={!canSave} className="nex-btn-primary flex-[2] py-2.5">
-                        <FaFloppyDisk className="text-[13px]" /> {mode === 'create' ? 'Create Elevator' : 'Save Changes'}
+                        <FaFloppyDisk className="text-[13px]" /> {mode === 'create' ? t('admin.create_title') : t('admin.save_changes')}
                       </motion.button>
                     </footer>
                   </motion.div>
@@ -285,31 +287,31 @@ export default function AdminPanel() {
                       <div className="min-w-0">
                         <h2 className="text-[20px] font-bold text-nex-bright tracking-tight leading-tight truncate">{el.name}</h2>
                         <div className="flex items-center gap-2.5 mt-2 text-[12px] text-nex-muted">
-                          <span className="inline-flex items-center gap-1.5"><FaLayerGroup className="text-[11px]" /> {el.floors.length} floor{el.floors.length === 1 ? '' : 's'}</span>
+                          <span className="inline-flex items-center gap-1.5"><FaLayerGroup className="text-[11px]" /> {el.floors.length} {el.floors.length === 1 ? t('admin.floor_singular') : t('admin.floor_plural')}</span>
                           <span className="w-1 h-1 rounded-full bg-nex-dim" />
                           {el.jobRequired
-                            ? <span className="inline-flex items-center gap-1.5 text-nex-subtle"><FaLock className="text-[10px]" /> {el.jobRequired.name} · grade {el.jobRequired.minGrade}+</span>
-                            : <span className="inline-flex items-center gap-1.5"><FaUnlock className="text-[10px]" /> Public access</span>}
+                            ? <span className="inline-flex items-center gap-1.5 text-nex-subtle"><FaLock className="text-[10px]" /> {el.jobRequired.name} · {t('admin.grade_plus', el.jobRequired.minGrade)}</span>
+                            : <span className="inline-flex items-center gap-1.5"><FaUnlock className="text-[10px]" /> {t('admin.public_access')}</span>}
                         </div>
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0">
                         {!confirmDel ? (
                           <>
-                            <motion.button whileHover={{ y: -1 }} whileTap={{ scale: 0.96 }} transition={spring} onClick={() => el.floors[0] && tp(el.floors[0].coords, el.floors[0].heading)} className="nex-btn-primary !px-3.5 !py-2 !text-[12px]" title="Teleport to this elevator">
-                              <FaLocationArrow className="text-[12px]" /> Teleport
+                            <motion.button whileHover={{ y: -1 }} whileTap={{ scale: 0.96 }} transition={spring} onClick={() => el.floors[0] && tp(el.floors[0].coords, el.floors[0].heading)} className="nex-btn-primary !px-3.5 !py-2 !text-[12px]" title={t('admin.teleport_to_elevator')}>
+                              <FaLocationArrow className="text-[12px]" /> {t('admin.teleport')}
                             </motion.button>
-                            <motion.button whileHover={{ y: -1 }} whileTap={{ scale: 0.96 }} transition={spring} onClick={startEdit} className="nex-btn !px-3 !py-2 !text-[12px]" title="Edit">
-                              <FaPenToSquare className="text-[12px]" /> Edit
+                            <motion.button whileHover={{ y: -1 }} whileTap={{ scale: 0.96 }} transition={spring} onClick={startEdit} className="nex-btn !px-3 !py-2 !text-[12px]" title={t('admin.edit')}>
+                              <FaPenToSquare className="text-[12px]" /> {t('admin.edit')}
                             </motion.button>
-                            <motion.button whileHover={{ y: -1 }} whileTap={{ scale: 0.96 }} transition={spring} onClick={() => setConfirmDel(true)} className="nex-btn-ghost p-2.5 border border-nex-border hover:border-nex-border-bright" title="Delete">
+                            <motion.button whileHover={{ y: -1 }} whileTap={{ scale: 0.96 }} transition={spring} onClick={() => setConfirmDel(true)} className="nex-btn-ghost p-2.5 border border-nex-border hover:border-nex-border-bright" title={t('admin.delete')}>
                               <FaTrash className="text-[13px]" />
                             </motion.button>
                           </>
                         ) : (
                           <div className="flex items-center gap-2">
-                            <span className="text-[12px] text-nex-subtle">Delete “{el.name}”?</span>
-                            <button onClick={del} className="nex-btn-primary !px-3 !py-2 !text-[12px]">Confirm</button>
-                            <button onClick={() => setConfirmDel(false)} className="nex-btn !px-3 !py-2 !text-[12px]">Cancel</button>
+                            <span className="text-[12px] text-nex-subtle">{t('admin.delete_confirm', el.name)}</span>
+                            <button onClick={del} className="nex-btn-primary !px-3 !py-2 !text-[12px]">{t('admin.confirm')}</button>
+                            <button onClick={() => setConfirmDel(false)} className="nex-btn !px-3 !py-2 !text-[12px]">{t('admin.cancel')}</button>
                           </div>
                         )}
                       </div>
@@ -317,13 +319,13 @@ export default function AdminPanel() {
 
                     {/* stat strip */}
                     <div className="px-7 pt-5 grid grid-cols-3 gap-3">
-                      <Stat icon={<FaLayerGroup />} label="Floors" value={el.floors.length} />
-                      <Stat icon={<FaLock />} label="Restricted" value={el.floors.filter(f => !!f.jobRequired).length} />
-                      <Stat icon={el.jobRequired ? <FaLock /> : <FaUnlock />} label="Access" value={el.jobRequired ? el.jobRequired.name : 'Public'} />
+                      <Stat icon={<FaLayerGroup />} label={t('admin.stat_floors')} value={el.floors.length} />
+                      <Stat icon={<FaLock />} label={t('admin.stat_restricted')} value={el.floors.filter(f => !!f.jobRequired).length} />
+                      <Stat icon={el.jobRequired ? <FaLock /> : <FaUnlock />} label={t('admin.stat_access')} value={el.jobRequired ? el.jobRequired.name : t('admin.public')} />
                     </div>
 
                     <div className="px-7 pt-5 pb-2">
-                      <h3 className="nex-section-header uppercase tracking-[0.08em]">Floors &amp; Destinations</h3>
+                      <h3 className="nex-section-header uppercase tracking-[0.08em]">{t('admin.floors_destinations')}</h3>
                     </div>
                     <motion.div variants={staggerContainer(0.04, 0.02)} initial="hidden" animate="show" className="flex-1 overflow-y-auto px-7 pb-6 space-y-2">
                       {el.floors.map((f, i) => (
@@ -339,8 +341,8 @@ export default function AdminPanel() {
                             <div className="text-[10px] tabular-nums text-nex-dim mt-1 flex items-center gap-1.5"><FaLocationArrow className="text-[8px]" /> {fmt(f.coords, f.heading)}</div>
                           </div>
                           <motion.button whileHover={{ y: -1 }} whileTap={{ scale: 0.95 }} transition={spring} onClick={() => tp(f.coords, f.heading)}
-                            className="nex-btn !px-3 !py-2 !text-[11px] flex-shrink-0" title="Teleport to this floor">
-                            <FaLocationArrow className="text-[11px]" /> Teleport
+                            className="nex-btn !px-3 !py-2 !text-[11px] flex-shrink-0" title={t('admin.teleport_to_floor')}>
+                            <FaLocationArrow className="text-[11px]" /> {t('admin.teleport')}
                           </motion.button>
                         </motion.div>
                       ))}
@@ -352,8 +354,8 @@ export default function AdminPanel() {
                       <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-accent flex items-center justify-center shadow-glow-accent mb-5 animate-glow-pulse">
                         <FaElevator className="text-accent-fg text-[26px]" />
                       </div>
-                      <h3 className="text-base font-semibold text-nex-bright">Select an elevator</h3>
-                      <p className="text-xs text-nex-muted mt-1.5 leading-relaxed">Pick one from the list to manage its floors and teleport,<br />or create a new elevator from scratch.</p>
+                      <h3 className="text-base font-semibold text-nex-bright">{t('admin.select_title')}</h3>
+                      <p className="text-xs text-nex-muted mt-1.5 leading-relaxed">{t('admin.select_hint_1')}<br />{t('admin.select_hint_2')}</p>
                     </div>
                   </motion.div>
                 )}
