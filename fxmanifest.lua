@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'nex_elevators'
 author 'NEX.dev (donk & wreckz)'
-version '1.0.3'
+version '1.0.4'
 description 'Premium Elevator System with Custom UI | Multi-Framework'
 
 shared_scripts {
