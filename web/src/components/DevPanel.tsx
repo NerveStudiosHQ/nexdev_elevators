@@ -43,20 +43,10 @@ export default function DevPanel() {
   };
 
   return (
-    <div
-      className="fixed bottom-4 right-4 z-[999] flex flex-col gap-2"
-      style={{
-        background: '#141416',
-        border: '1px solid rgba(255,255,255,0.08)',
-        borderRadius: '12px',
-        padding: collapsed ? '8px 12px' : '14px 16px',
-        minWidth: '180px',
-        boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
-      }}
-    >
+    <div className={`absolute bottom-4 right-4 z-[999] flex flex-col gap-2 min-w-[180px] rounded-[8px] border border-nex-border bg-nex-bg shadow-[0_20px_60px_rgba(0,0,0,0.65)] ${collapsed ? 'px-3 py-2' : 'px-4 py-3.5'}`}>
       <button
         onClick={() => setCollapsed(!collapsed)}
-        className="text-[11px] font-semibold text-ox-subtle cursor-pointer text-left"
+        className="text-[12px] font-medium text-nex-muted hover:text-nex-text transition-colors cursor-pointer text-left"
       >
         {collapsed ? '+ Dev Tools' : '— Dev Tools'}
       </button>
@@ -76,6 +66,16 @@ export default function DevPanel() {
               })
             }
           />
+          <DevBtn
+            label="Show TextUI"
+            onClick={() =>
+              fire('showTextUI', {
+                text: '[E] - Confirm Floor Position  |  [Backspace] - Cancel',
+                icon: 'location-crosshairs',
+              })
+            }
+          />
+          <DevBtn label="Hide TextUI" onClick={() => fire('hideTextUI', {})} />
         </div>
       )}
     </div>
@@ -84,13 +84,7 @@ export default function DevPanel() {
 
 function DevBtn({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button
-      onClick={onClick}
-      className="text-[12px] font-medium px-3 py-2 rounded-ox cursor-pointer transition-all duration-150"
-      style={{ background: '#fafafa', color: '#09090b', border: 'none' }}
-      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = '#e4e4e7'; }}
-      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = '#fafafa'; }}
-    >
+    <button onClick={onClick} className="nex-btn-primary nex-btn-sm justify-start">
       {label}
     </button>
   );

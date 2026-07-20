@@ -1,284 +1,239 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap');
+/* Inter, loaded from Google Fonts (no bundled font files). The @import must
+   stay above the Tailwind directives so it ends up first in the emitted CSS. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap");
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ═══════════════════════════════════════════════════════════════
-   THEME ACCENT
-   Monochrome (black + one accent). The accent is driven by a CSS var so it can
-   be recolored from Config.Theme.AccentColor; --nex-accent-fg is the readable
-   on-accent text color (set from luminance at runtime).
-   ═══════════════════════════════════════════════════════════════ */
+/* Accent driven by Config.Theme.AccentColor; white by default so the stock
+   look matches the nexdev_watermark black-and-white system exactly. */
 :root {
   --nex-accent-rgb: 255 255 255;
   --nex-accent-fg: 9 9 11;
 }
 
-html { color-scheme: normal !important; }
+/* NUI page: transparent so the game world shows behind the overlay.
+   The dev-only vignette is applied via .browser-bg in browser preview. */
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+}
+
+/* Positioning root for every absolute overlay: with the resolution zoom
+   applied (see main.tsx), #root IS the 1080p-tall logical canvas, so
+   `absolute inset-0` children always cover the full screen exactly. */
+#root {
+  position: relative;
+}
 
 body {
-  background: none !important;
-  margin: 0;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: "Inter", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  height: 100vh;
   user-select: none;
-  overflow: hidden !important;
-  color: rgb(var(--nex-accent-rgb) / 0.92);
-  letter-spacing: -0.006em;
+  -webkit-user-select: none;
+  color: #c1c2c5;
 }
 
 p { margin: 0; }
-#root { height: 100%; }
 
-::selection { background: rgb(var(--nex-accent-rgb) / 0.25); color: #fafafa; }
-
-/* ─── Scrollbars ─────────────────────────────────────────── */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb {
-  background: rgb(var(--nex-accent-rgb) / 0.14);
-  border-radius: 999px;
-  transition: background 0.15s ease;
+/* The #root qualifier is required: the `html, body, #root` transparent rule
+   above is an ID selector and would otherwise outrank this class. */
+#root.browser-bg,
+.browser-bg {
+  background: radial-gradient(ellipse 70% 55% at 50% 42%, #0e0e0e 0%, #000000 72%);
 }
-::-webkit-scrollbar-thumb:hover { background: rgb(var(--nex-accent-rgb) / 0.28); }
-.scrollbar-hide { scrollbar-width: none; -ms-overflow-style: none; }
-.scrollbar-hide::-webkit-scrollbar { display: none; }
 
-/* ─── Form base ──────────────────────────────────────────── */
-input, textarea, select {
+input,
+textarea,
+select {
   background: transparent;
-  outline: none;
   color: inherit;
   font-family: inherit;
 }
-input::placeholder, textarea::placeholder { color: rgb(var(--nex-accent-rgb) / 0.32); }
+input::placeholder,
+textarea::placeholder {
+  color: rgb(var(--nex-accent-rgb) / 0.32);
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+}
 
 /* Hide number-input spinners (used by the admin grade fields). */
-input[type='number']::-webkit-inner-spin-button,
-input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-input[type='number'] { -moz-appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; }
 
-/* ─── Custom checkbox ────────────────────────────────────── */
-input[type='checkbox'] {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 6px;
-  border: 1.5px solid rgb(var(--nex-accent-rgb) / 0.20);
-  background: rgba(255,255,255,0.02);
-  position: relative;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: all 0.15s ease;
+::-webkit-scrollbar {
+  width: 4px;
 }
-input[type='checkbox']:hover { border-color: rgb(var(--nex-accent-rgb) / 0.5); }
-input[type='checkbox']:checked {
-  background: rgb(var(--nex-accent-rgb));
-  border-color: rgb(var(--nex-accent-rgb));
-  box-shadow: 0 0 14px -2px rgb(var(--nex-accent-rgb) / 0.6);
+::-webkit-scrollbar-track {
+  background: transparent;
 }
-input[type='checkbox']:checked::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-color: rgb(var(--nex-accent-fg));
-  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='3.5,8 7,11.5 12.5,5'/></svg>") center / contain no-repeat;
-          mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='3.5,8 7,11.5 12.5,5'/></svg>") center / contain no-repeat;
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 2px;
 }
 
-/* ─── Range slider ───────────────────────────────────────── */
-input[type='range'] {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 6px;
-  border-radius: 9999px;
-  background: rgb(var(--nex-accent-rgb) / 0.12);
-  cursor: pointer;
+/* ─── Motion (copied from nexdev_watermark — plain CSS keeps deps small) ─── */
+
+@keyframes nexBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
 }
-input[type='range']::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 16px; height: 16px;
-  border-radius: 9999px;
-  background: rgb(var(--nex-accent-rgb));
-  cursor: pointer;
-  box-shadow: 0 0 0 3px #0a0a0d, 0 0 0 4px rgb(var(--nex-accent-rgb) / 0.25), 0 0 12px rgb(var(--nex-accent-rgb) / 0.4);
+.nex-blink {
+  animation: nexBlink 1.4s ease-in-out infinite;
 }
-input[type='range']::-moz-range-thumb {
-  width: 16px; height: 16px;
-  border-radius: 9999px;
-  background: rgb(var(--nex-accent-rgb));
-  border: none;
-  cursor: pointer;
-  box-shadow: 0 0 0 3px #0a0a0d, 0 0 0 4px rgb(var(--nex-accent-rgb) / 0.25);
+
+/* Panel enter animation. */
+@keyframes nexPanelIn {
+  from { opacity: 0; transform: scale(0.98) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.nex-panel-in {
+  animation: nexPanelIn 0.18s ease-out;
+}
+
+@keyframes nexFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.nex-fade-in {
+  animation: nexFadeIn 0.14s ease-out;
+}
+
+/* Tab switch: outgoing content slides up and fades, incoming slides in from
+   below. The panel swaps content between the two phases (state-driven). */
+@keyframes nexTabIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.nex-tab-in {
+  animation: nexTabIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes nexTabOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-10px); }
+}
+.nex-tab-out {
+  animation: nexTabOut 0.14s ease-in forwards;
 }
 
 @layer components {
-  /* ─── Buttons ───────────────────────────────────────── */
-  .nex-btn {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-nex
-           text-[13px] font-medium tracking-tight
-           transition-all duration-150 ease-out-expo select-none cursor-pointer
-           text-nex-text border
-           disabled:opacity-50 disabled:pointer-events-none;
-    background: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.015));
-    border-color: rgb(var(--nex-accent-rgb) / 0.10);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
-  }
-  .nex-btn:hover {
-    color: rgb(var(--nex-accent-rgb));
-    border-color: rgb(var(--nex-accent-rgb) / 0.22);
-    background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
-  }
-  .nex-btn-primary {
-    @apply relative overflow-hidden inline-flex items-center justify-center gap-2 px-4 py-2 rounded-nex
-           text-[13px] font-semibold tracking-tight
-           transition-all duration-150 ease-out-expo select-none cursor-pointer
-           active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
-    background: linear-gradient(180deg, rgb(var(--nex-accent-rgb)), rgb(var(--nex-accent-rgb) / 0.82));
-    border: 1px solid rgb(var(--nex-accent-rgb));
-    color: rgb(var(--nex-accent-fg));
-    box-shadow: 0 0 0 1px rgb(var(--nex-accent-rgb) / 0.20),
-                0 8px 24px -6px rgb(var(--nex-accent-rgb) / 0.45),
-                inset 0 1px 0 rgba(255,255,255,0.35);
-  }
-  .nex-btn-primary:hover { box-shadow: 0 0 0 1px rgb(var(--nex-accent-rgb) / 0.3), 0 10px 30px -6px rgb(var(--nex-accent-rgb) / 0.6), inset 0 1px 0 rgba(255,255,255,0.4); }
-  .nex-btn-primary::before {
-    content: '';
-    position: absolute;
-    top: 0; left: -60%;
-    width: 40%; height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent);
-    transform: skewX(-18deg);
-    opacity: 0;
-    pointer-events: none;
-  }
-  .nex-btn-primary:hover::before { animation: nex-btn-sweep 0.75s ease; }
-  .nex-btn-danger {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-nex
-           text-[13px] font-medium tracking-tight text-nex-danger
-           transition-all duration-150 ease-out-expo select-none cursor-pointer
-           bg-nex-danger-dim border border-nex-danger/30
-           hover:bg-nex-danger/20 hover:border-nex-danger/55 hover:text-[#fecaca]
-           active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
-  }
-  .nex-btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 px-2.5 py-1.5 rounded-nex-sm
-           text-[13px] font-medium text-nex-muted
-           transition-colors duration-150 select-none cursor-pointer
-           hover:bg-white/[0.06] hover:text-nex-bright
-           disabled:opacity-50 disabled:pointer-events-none;
+  /* ─── Surfaces ─────────────────────────────────────────────
+     Watermark panel chrome: solid Mantine dark, no glass/blur
+     (FiveM CEF renders backdrop-filter as an opaque black box).
+     Layer stack, darkest to lightest:
+       inset #101113 → chrome #141517 → body #1a1b1e → card #25262b
+       → raised/active #2c2e33 → border #373a40 → accent (white). */
+  .nex-panel {
+    @apply rounded-[12px] border border-nex-line bg-nex-bg text-nex-text;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65),
+                inset 0 1px 0 rgba(255, 255, 255, 0.04);
   }
 
-  /* ─── Inputs ────────────────────────────────────────── */
-  .nex-input {
-    @apply w-full px-3.5 py-2.5 rounded-nex bg-nex-bg/70 border border-nex-border
-           text-nex-bright text-[13px] font-medium tracking-tight
-           transition-all duration-150;
-  }
-  .nex-input:focus {
-    @apply bg-nex-bg;
-    border-color: rgb(var(--nex-accent-rgb) / 0.45);
-    box-shadow: 0 0 0 3px rgb(var(--nex-accent-rgb) / 0.12), 0 0 18px -6px rgb(var(--nex-accent-rgb) / 0.4);
-  }
-  .nex-label {
-    @apply block text-[11px] font-semibold text-nex-subtle mb-1.5;
-  }
-
-  /* ─── Surfaces (faux-glass: layered translucency, no backdrop blur) ─── */
-  .nex-glass {
-    background:
-      linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.012)),
-      rgba(11,11,15,0.92);
-    border: 1px solid rgb(var(--nex-accent-rgb) / 0.10);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 30px 80px -24px rgba(0,0,0,0.9);
-  }
-
+  /* Paper: bordered raised surface holding a group of rows. */
   .nex-card {
-    @apply rounded-nex border border-nex-border;
-    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.012)), #121216;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
-  }
-  .nex-card-interactive {
-    @apply nex-card cursor-pointer;
-    transition: border-color 180ms ease, background-color 180ms ease,
-                box-shadow 280ms ease, transform 280ms cubic-bezier(0.16,1,0.3,1);
-  }
-  .nex-card-interactive:hover {
-    border-color: rgb(var(--nex-accent-rgb) / 0.22);
-    box-shadow: 0 18px 40px -18px rgba(0,0,0,0.8),
-                0 0 0 1px rgb(var(--nex-accent-rgb) / 0.14),
-                0 0 28px -10px rgb(var(--nex-accent-rgb) / 0.30),
-                inset 0 1px 0 rgba(255,255,255,0.07);
+    @apply rounded-[8px] border border-nex-border bg-nex-surface;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
   }
 
-  /* Luminous animated hairline that travels around a surface's top edge. */
-  .nex-edge-light::after {
+  /* Recessed strip/well: darker than the chrome, for tracks and gauges. */
+  .nex-inset {
+    background: #101113;
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55);
+  }
+
+  /* Accent gradient monogram tile (watermark badge tile spec). */
+  .nex-tile {
+    @apply flex items-center justify-center flex-shrink-0 text-accent-fg;
+    background: linear-gradient(135deg, rgb(var(--nex-accent-rgb)) 0%, rgb(var(--nex-accent-rgb) / 0.82) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28),
+                inset 0 -8px 14px rgba(0, 0, 0, 0.22),
+                0 4px 14px rgb(var(--nex-accent-rgb) / 0.27);
+  }
+
+  /* Watermark badge card: layered dark gradient + accent-tinted shadow.
+     The top sheen is painted by ::before. */
+  .nex-badge {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: linear-gradient(160deg, rgba(22, 22, 27, 0.94) 0%, rgba(10, 10, 12, 0.96) 60%, rgba(14, 14, 17, 0.94) 100%);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55),
+                0 4px 24px rgb(var(--nex-accent-rgb) / 0.19),
+                inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+  .nex-badge::before {
     content: '';
     position: absolute;
-    top: 0; left: 10%; right: 10%;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgb(var(--nex-accent-rgb) / 0.6), transparent);
-    background-size: 220% 100%;
-    animation: nex-edge-pan 6s ease-in-out infinite;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 45%);
     pointer-events: none;
   }
 
-  .nex-section-header {
-    @apply text-[11px] font-semibold text-nex-muted;
+  /* ─── Buttons (Mantine variants from the watermark controls) ─── */
+
+  /* Filled button (accent — white by default). */
+  .nex-btn-primary {
+    @apply h-9 px-[18px] text-[14px] inline-flex items-center justify-center gap-2
+           bg-white text-accent-fg rounded-[8px] font-semibold cursor-pointer
+           whitespace-nowrap hover:bg-white/[0.85] transition-colors
+           disabled:opacity-40 disabled:pointer-events-none;
   }
 
-  /* Conic-sheen sweep used on modal/panel chrome. */
-  .nex-panel-sheen { position: relative; }
-  .nex-panel-sheen::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgb(var(--nex-accent-rgb) / 0.5), transparent);
-    pointer-events: none;
+  /* Default variant (dark surface + border). */
+  .nex-btn {
+    @apply h-9 px-[18px] text-[14px] inline-flex items-center justify-center gap-2
+           rounded-[8px] font-medium cursor-pointer whitespace-nowrap transition-colors
+           bg-nex-surface border border-nex-border text-nex-text
+           hover:bg-nex-line hover:text-white
+           disabled:opacity-40 disabled:pointer-events-none;
   }
-}
 
-/* ═══════════════════════════════════════════════════════════════
-   LIVING BACKGROUND + EFFECTS
-   ═══════════════════════════════════════════════════════════════ */
+  /* Subtle variant. */
+  .nex-btn-ghost {
+    @apply h-9 px-[18px] text-[14px] inline-flex items-center justify-center gap-2
+           rounded-[8px] font-medium cursor-pointer whitespace-nowrap transition-colors
+           text-nex-muted hover:bg-nex-surface hover:text-nex-text
+           disabled:opacity-40 disabled:pointer-events-none;
+  }
 
-/* Soft, blurred accent glow blob (CEF renders element-level filter:blur). */
-.nex-glow {
-  position: absolute;
-  border-radius: 9999px;
-  background: rgb(var(--nex-accent-rgb));
-  filter: blur(50px);
-  opacity: 0.16;
-  pointer-events: none;
-}
+  /* Default variant, red text — destructive actions. */
+  .nex-btn-danger {
+    @apply h-9 px-[18px] text-[14px] inline-flex items-center justify-center gap-2
+           rounded-[8px] font-medium cursor-pointer whitespace-nowrap transition-colors
+           bg-nex-surface border border-nex-border text-nex-danger
+           hover:bg-nex-line
+           disabled:opacity-40 disabled:pointer-events-none;
+  }
 
-/* Faint moving conic shimmer for headers / heroes. */
-.nex-sheen { position: relative; overflow: hidden; }
-.nex-sheen::after {
-  content: '';
-  position: absolute;
-  top: 0; bottom: 0; left: 0;
-  width: 45%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent);
-  animation: nex-shimmer 1.5s ease-in-out infinite;
-}
+  /* Small size modifier (watermark `small` prop). */
+  .nex-btn-sm {
+    @apply h-8 px-3.5 text-[13px];
+  }
 
-@keyframes nex-shimmer {
-  0%   { transform: translateX(-120%); }
-  100% { transform: translateX(260%); }
-}
-@keyframes nex-btn-sweep {
-  0%   { left: -60%; opacity: 0; }
-  18%  { opacity: 1; }
-  100% { left: 130%; opacity: 0; }
-}
-@keyframes nex-edge-pan {
-  0%, 100% { background-position: 0% 0; opacity: 0.5; }
-  50%      { background-position: 100% 0; opacity: 1; }
+  /* Square icon button (watermark close-button spec). */
+  .nex-icon-btn {
+    @apply flex h-8 w-8 items-center justify-center rounded-[8px] text-nex-muted
+           cursor-pointer hover:bg-nex-surface hover:text-white transition-colors;
+  }
+
+  /* ─── Inputs (watermark TextField spec) ─── */
+  .nex-input {
+    @apply h-9 px-3 bg-nex-surface border border-nex-border rounded-[8px]
+           text-nex-text text-[14px] font-normal focus:border-white/40 transition-colors;
+  }
+  .nex-input-sm {
+    @apply h-8 text-[13px];
+  }
 }

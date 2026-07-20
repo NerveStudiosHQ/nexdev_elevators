@@ -14,7 +14,7 @@ function BridgeServer.IsAdmin(source)
     local src = tostring(source)
 
     -- Ace permission checks (most common admin aces across all frameworks)
-    if IsPlayerAceAllowed(src, 'nex_elevators.admin') then return true end
+    if IsPlayerAceAllowed(src, 'nexdev_elevators.admin') then return true end
     if IsPlayerAceAllowed(src, 'command') then return true end
     if IsPlayerAceAllowed(src, 'command.elevatoradmin') then return true end
 

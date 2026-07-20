@@ -1,4 +1,4 @@
-# nex_elevators Changelog → Discord Setup
+# nexdev_elevators Changelog → Discord Setup
 
 This workflow batches your commits between releases and posts a Lation-style embed to your Discord server when you're ready to ship.
 
@@ -6,7 +6,7 @@ This workflow batches your commits between releases and posts a Lation-style emb
 
 ### 1. Create the Discord webhook
 - Discord server: **Channel Settings** → **Integrations** → **Webhooks** → **New Webhook**
-- Name it "nex_elevators Releases", pick the channel, copy the **Webhook URL**
+- Name it "nexdev_elevators Releases", pick the channel, copy the **Webhook URL**
 
 ### 2. Add webhook secret
 - GitHub repo → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**
@@ -61,7 +61,7 @@ Closely matches Lation Scripts' layout:
 - **📁 Changed Files:** auto-generated from `git diff` since last release, wrapped in a code block (first 20 files)
 - **⚠️ Important Notes** (if you provided text)
 - **Link row:** 🛒 Buy Now • 📖 Install Guide • 📥 Download (only links you provided)
-- **Footer:** "nex_elevators • Released {date}"
+- **Footer:** "nexdev_elevators • Released {date}"
 
 ## Not possible with webhooks
 

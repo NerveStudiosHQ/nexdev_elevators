@@ -27,12 +27,12 @@ on:
         description: 'Tebex / purchase link (optional, shows as "Buy Now" link)'
         required: false
         type: string
-        default: 'https://store.nexdevelopment.xyz/package/7390020'
+        default: 'https://nexdev.store/package/7390020'
       install_url:
         description: 'Install instructions link (optional)'
         required: false
         type: string
-        default: 'https://docs.nexdevelopment.xyz/script-nex-elevators/nex-elevators'
+        default: 'https://docs.nexdev.site/nexdev_elevators/overview'
       download_url:
         description: 'Download link (optional, e.g. GitHub release page)'
         required: false
@@ -45,10 +45,10 @@ on:
         default: true
 
 env:
-  RESOURCE_NAME: nex_elevators
-  BOT_USERNAME: NEX Development
+  RESOURCE_NAME: nexdev_elevators
+  BOT_USERNAME: NEX.dev
   AVATAR_URL: https://files.catbox.moe/oqepxv.png
-  PORTAL_URL: https://github.com/nexdevelopmentx/nex_elevators
+  PORTAL_URL: https://github.com/nex-dev-org/nexdev_elevators
 
 jobs:
   changelog:

@@ -16,7 +16,7 @@ Config.Framework = "qbox"
 -- ('225,29,72'). Tip: pick a bright/vivid color — the design is tuned for the
 -- accent to read as a light highlight against the near-black background.
 Config.Theme = {
-    AccentColor = '#FFFFFF',
+    AccentColor = '#6c82ff',
 }
 
 -- ═══════════════════════════════════════════════════════════

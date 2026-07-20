@@ -2,9 +2,9 @@ fx_version 'cerulean'
 game 'gta5'
 lua54 'yes'
 
-name 'nex_elevators'
-author 'NEX.dev (donk & wreckz)'
-version '1.0.4'
+name 'nexdev_elevators'
+author 'NEX.dev (donk)'
+version '1.0.0'
 description 'Premium Elevator System with Custom UI | Multi-Framework'
 
 shared_scripts {

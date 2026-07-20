@@ -65,17 +65,25 @@ function Bridge.HasJob(jobName, minGrade)
     end
 end
 
---- Show a 3D text/keypress hint to the player.
---- Default backend: ox_lib's lib.showTextUI. Swap freely (qb-target, okokTextUI, etc.)
+--- Show a keypress hint to the player.
+--- Backend: this resource's own NUI TextUI (web/src/components/TextUI.tsx).
+--- ox_lib's lib.showTextUI is deliberately NOT used — its prompt is global,
+--- so any other resource calling lib.hideTextUI (or showing its own prompt)
+--- would randomly wipe ours. The NUI prompt is private to this resource.
+--- Prompt text like "[E] - Label  |  [Backspace] - Label" renders the
+--- bracketed keys as key-caps.
 ---@param text string
 ---@param opts? table { icon = string, ... }
 function Bridge.ShowTextUI(text, opts)
-    lib.showTextUI(text, opts)
+    SendNUIMessage({
+        action = 'showTextUI',
+        data = { text = text, icon = opts and opts.icon or nil },
+    })
 end
 
 --- Hide whatever Bridge.ShowTextUI is currently rendering.
 function Bridge.HideTextUI()
-    lib.hideTextUI()
+    SendNUIMessage({ action = 'hideTextUI' })
 end
 
 --- Show a notification to the player (client-side)

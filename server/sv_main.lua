@@ -7,7 +7,7 @@ local cooldowns = {}
 local COOLDOWN_MS = 3000
 
 -- ── Player requests a floor teleport ──
-RegisterNetEvent('nex_elevators:server:requestFloor', function(elevatorId, floorId)
+RegisterNetEvent('nexdev_elevators:server:requestFloor', function(elevatorId, floorId)
     local source = source
     elevatorId = tonumber(elevatorId)
     floorId = tonumber(floorId)
@@ -16,26 +16,26 @@ RegisterNetEvent('nex_elevators:server:requestFloor', function(elevatorId, floor
     -- Rate limit
     local now = GetGameTimer()
     if cooldowns[source] and (now - cooldowns[source]) < COOLDOWN_MS then
-        TriggerClientEvent('nex_elevators:client:denied', source, L('notify.elevator_cooldown'))
+        TriggerClientEvent('nexdev_elevators:client:denied', source, L('notify.elevator_cooldown'))
         return
     end
 
     local elevator = GetElevator(elevatorId)
     if not elevator then
-        TriggerClientEvent('nex_elevators:client:denied', source, L('notify.invalid_elevator'))
+        TriggerClientEvent('nexdev_elevators:client:denied', source, L('notify.invalid_elevator'))
         return
     end
 
     local floor = elevator.floors[floorId]
     if not floor then
-        TriggerClientEvent('nex_elevators:client:denied', source, L('notify.invalid_floor'))
+        TriggerClientEvent('nexdev_elevators:client:denied', source, L('notify.invalid_floor'))
         return
     end
 
     -- Elevator-level job check
     if elevator.jobRequired then
         if not BridgeServer.HasJob(source, elevator.jobRequired.name, elevator.jobRequired.minGrade) then
-            TriggerClientEvent('nex_elevators:client:denied', source, L('notify.elevator_not_authorized'))
+            TriggerClientEvent('nexdev_elevators:client:denied', source, L('notify.elevator_not_authorized'))
             return
         end
     end
@@ -43,19 +43,19 @@ RegisterNetEvent('nex_elevators:server:requestFloor', function(elevatorId, floor
     -- Floor-level job check
     if floor.jobRequired then
         if not BridgeServer.HasJob(source, floor.jobRequired.name, floor.jobRequired.minGrade) then
-            TriggerClientEvent('nex_elevators:client:denied', source, L('notify.floor_not_authorized'))
+            TriggerClientEvent('nexdev_elevators:client:denied', source, L('notify.floor_not_authorized'))
             return
         end
     end
 
     cooldowns[source] = now
-    TriggerClientEvent('nex_elevators:client:teleport', source, elevatorId, floorId)
+    TriggerClientEvent('nexdev_elevators:client:teleport', source, elevatorId, floorId)
 end)
 
 -- ── Player requests elevator data on join ──
-RegisterNetEvent('nex_elevators:server:requestSync', function()
+RegisterNetEvent('nexdev_elevators:server:requestSync', function()
     local source = source
-    TriggerClientEvent('nex_elevators:client:syncElevators', source, GetElevators())
+    TriggerClientEvent('nexdev_elevators:client:syncElevators', source, GetElevators())
 end)
 
 -- ═══════════════════════════════════════════════════════════
@@ -66,62 +66,62 @@ lib.addCommand('elevatoradmin', {
     help = L('command.elevatoradmin_help'),
 }, function(source)
     if not BridgeServer.IsAdmin(source) then
-        TriggerClientEvent('nex_elevators:client:denied', source, L('notify.admin_required'))
+        TriggerClientEvent('nexdev_elevators:client:denied', source, L('notify.admin_required'))
         return
     end
-    TriggerClientEvent('nex_elevators:client:adminData', source, GetElevators())
+    TriggerClientEvent('nexdev_elevators:client:adminData', source, GetElevators())
 end)
 
 -- ═══════════════════════════════════════════════════════════
 -- ADMIN: CREATE ELEVATOR
 -- ═══════════════════════════════════════════════════════════
 
-RegisterNetEvent('nex_elevators:server:createElevator', function(data)
+RegisterNetEvent('nexdev_elevators:server:createElevator', function(data)
     local source = source
     if not BridgeServer.IsAdmin(source) then
-        TriggerClientEvent('nex_elevators:client:denied', source, L('notify.admin_required'))
+        TriggerClientEvent('nexdev_elevators:client:denied', source, L('notify.admin_required'))
         return
     end
 
     if not data or not data.name or not data.floors or #data.floors < 1 then
-        TriggerClientEvent('nex_elevators:client:adminResponse', source, false, L('admin.invalid_data'))
+        TriggerClientEvent('nexdev_elevators:client:adminResponse', source, false, L('admin.invalid_data'))
         return
     end
 
     local newId = CreateElevator(data)
-    print(('[nex_elevators] Admin (ID: %d) created elevator "%s" (ID: %d)'):format(source, data.name, newId))
+    print(('[nexdev_elevators] Admin (ID: %d) created elevator "%s" (ID: %d)'):format(source, data.name, newId))
 
     -- Notify admin of success
-    TriggerClientEvent('nex_elevators:client:adminResponse', source, true, L('admin.created'))
+    TriggerClientEvent('nexdev_elevators:client:adminResponse', source, true, L('admin.created'))
 
     -- Sync all players with new data
-    TriggerClientEvent('nex_elevators:client:syncElevators', -1, GetElevators())
+    TriggerClientEvent('nexdev_elevators:client:syncElevators', -1, GetElevators())
 end)
 
 -- ═══════════════════════════════════════════════════════════
 -- ADMIN: UPDATE ELEVATOR
 -- ═══════════════════════════════════════════════════════════
 
-RegisterNetEvent('nex_elevators:server:updateElevator', function(id, data)
+RegisterNetEvent('nexdev_elevators:server:updateElevator', function(id, data)
     local source = source
     if not BridgeServer.IsAdmin(source) then
-        TriggerClientEvent('nex_elevators:client:denied', source, L('notify.admin_required'))
+        TriggerClientEvent('nexdev_elevators:client:denied', source, L('notify.admin_required'))
         return
     end
 
     id = tonumber(id)
     if not id or not data then
-        TriggerClientEvent('nex_elevators:client:adminResponse', source, false, L('admin.invalid_data'))
+        TriggerClientEvent('nexdev_elevators:client:adminResponse', source, false, L('admin.invalid_data'))
         return
     end
 
     local success = UpdateElevator(id, data)
     if success then
-        print(('[nex_elevators] Admin (ID: %d) updated elevator ID %d'):format(source, id))
-        TriggerClientEvent('nex_elevators:client:adminResponse', source, true, L('admin.updated'))
-        TriggerClientEvent('nex_elevators:client:syncElevators', -1, GetElevators())
+        print(('[nexdev_elevators] Admin (ID: %d) updated elevator ID %d'):format(source, id))
+        TriggerClientEvent('nexdev_elevators:client:adminResponse', source, true, L('admin.updated'))
+        TriggerClientEvent('nexdev_elevators:client:syncElevators', -1, GetElevators())
     else
-        TriggerClientEvent('nex_elevators:client:adminResponse', source, false, L('admin.not_found'))
+        TriggerClientEvent('nexdev_elevators:client:adminResponse', source, false, L('admin.not_found'))
     end
 end)
 
@@ -129,16 +129,16 @@ end)
 -- ADMIN: DELETE ELEVATOR
 -- ═══════════════════════════════════════════════════════════
 
-RegisterNetEvent('nex_elevators:server:deleteElevator', function(id)
+RegisterNetEvent('nexdev_elevators:server:deleteElevator', function(id)
     local source = source
     if not BridgeServer.IsAdmin(source) then
-        TriggerClientEvent('nex_elevators:client:denied', source, L('notify.admin_required'))
+        TriggerClientEvent('nexdev_elevators:client:denied', source, L('notify.admin_required'))
         return
     end
 
     id = tonumber(id)
     if not id then
-        TriggerClientEvent('nex_elevators:client:adminResponse', source, false, L('admin.invalid_id'))
+        TriggerClientEvent('nexdev_elevators:client:adminResponse', source, false, L('admin.invalid_id'))
         return
     end
 
@@ -146,11 +146,11 @@ RegisterNetEvent('nex_elevators:server:deleteElevator', function(id)
     local elevName = elevator and elevator.name or 'Unknown'
     local success = DeleteElevator(id)
     if success then
-        print(('[nex_elevators] Admin (ID: %d) deleted elevator "%s" (ID: %d)'):format(source, elevName, id))
-        TriggerClientEvent('nex_elevators:client:adminResponse', source, true, L('admin.deleted'))
-        TriggerClientEvent('nex_elevators:client:syncElevators', -1, GetElevators())
+        print(('[nexdev_elevators] Admin (ID: %d) deleted elevator "%s" (ID: %d)'):format(source, elevName, id))
+        TriggerClientEvent('nexdev_elevators:client:adminResponse', source, true, L('admin.deleted'))
+        TriggerClientEvent('nexdev_elevators:client:syncElevators', -1, GetElevators())
     else
-        TriggerClientEvent('nex_elevators:client:adminResponse', source, false, L('admin.not_found'))
+        TriggerClientEvent('nexdev_elevators:client:adminResponse', source, false, L('admin.not_found'))
     end
 end)
 
@@ -158,11 +158,11 @@ end)
 -- ADMIN: GET PLAYER COORDS (for adding floors)
 -- ═══════════════════════════════════════════════════════════
 
-RegisterNetEvent('nex_elevators:server:adminGetCoords', function()
+RegisterNetEvent('nexdev_elevators:server:adminGetCoords', function()
     local source = source
     if not BridgeServer.IsAdmin(source) then return end
     -- Coords are grabbed client-side, this is just a ping-back
-    TriggerClientEvent('nex_elevators:client:adminGrabCoords', source)
+    TriggerClientEvent('nexdev_elevators:client:adminGrabCoords', source)
 end)
 
 -- Clean up cooldowns

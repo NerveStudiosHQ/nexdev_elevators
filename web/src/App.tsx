@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import ElevatorPanel from './components/ElevatorPanel';
 import AdminPanel from './components/AdminPanel';
+import TextUI from './components/TextUI';
 import { isEnvBrowser } from './utils/misc';
 import DevPanel from './components/DevPanel';
 import { fetchNui } from './utils/fetchNui';
@@ -31,6 +32,7 @@ export default function App() {
     <>
       <ElevatorPanel />
       <AdminPanel />
+      <TextUI />
       {isEnvBrowser() && <DevPanel />}
     </>
   );

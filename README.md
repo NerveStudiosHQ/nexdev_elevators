@@ -1,4 +1,4 @@
-# nex_elevators
+# nexdev_elevators
 
 A fully-featured elevator system for FiveM with a modern React-based NUI interface, in-game admin panel, and multi-framework support.
 
@@ -19,8 +19,8 @@ A fully-featured elevator system for FiveM with a modern React-based NUI interfa
 
 ## Installation
 
-1. Download and place `nex_elevators` into your server's resources folder
-2. Add `ensure nex_elevators` to your `server.cfg` (after your framework and `ox_lib`)
+1. Download and place `nexdev_elevators` into your server's resources folder
+2. Add `ensure nexdev_elevators` to your `server.cfg` (after your framework and `ox_lib`)
 3. Set your framework in `config.lua`:
    ```lua
    Config.Framework = "qbox" -- "qbox", "qbcore", "esx", or "ox"
@@ -73,7 +73,7 @@ Config.Elevators = {
 
 Use the `/elevatoradmin` command to open the admin panel. Permission is granted via:
 
-- ACE permission: `nex_elevators.admin`
+- ACE permission: `nexdev_elevators.admin`
 - Framework admin/god groups (QBX, QBCore, ESX)
 - OX admin group
 
@@ -89,7 +89,7 @@ All changes take effect immediately for all connected players without a server r
 ## Project Structure
 
 ```
-nex_elevators/
+nexdev_elevators/
 ├── fxmanifest.lua          # Resource manifest
 ├── config.lua              # Configuration
 ├── bridge/                 # Framework abstraction layer

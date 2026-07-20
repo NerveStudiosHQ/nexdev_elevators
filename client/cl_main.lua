@@ -63,7 +63,7 @@ end
 -- SYNC FROM SERVER
 -- ═══════════════════════════════════════════════════════════
 
-RegisterNetEvent('nex_elevators:client:syncElevators', function(data)
+RegisterNetEvent('nexdev_elevators:client:syncElevators', function(data)
     Elevators = data or {}
     CreateAllZones()
 
@@ -77,7 +77,7 @@ end)
 CreateThread(function()
     -- Wait a moment for the server to be ready
     Wait(1000)
-    TriggerServerEvent('nex_elevators:server:requestSync')
+    TriggerServerEvent('nexdev_elevators:server:requestSync')
 end)
 
 -- ═══════════════════════════════════════════════════════════
@@ -153,7 +153,7 @@ end
 local isGrabbing = false
 
 -- Server sends admin data after validating permission
-RegisterNetEvent('nex_elevators:client:adminData', function(data)
+RegisterNetEvent('nexdev_elevators:client:adminData', function(data)
     if elevatorOpen then return end
     adminOpen = true
     SetNuiFocus(true, true)
@@ -164,7 +164,7 @@ RegisterNetEvent('nex_elevators:client:adminData', function(data)
     } })
 end)
 
-RegisterNetEvent('nex_elevators:client:adminResponse', function(success, message)
+RegisterNetEvent('nexdev_elevators:client:adminResponse', function(success, message)
     SendNUIMessage({
         action = 'adminResponse',
         data = { success = success, message = message },
@@ -215,7 +215,7 @@ RegisterNUICallback('selectFloor', function(data, cb)
         return
     end
 
-    TriggerServerEvent('nex_elevators:server:requestFloor', elevatorId, floorId)
+    TriggerServerEvent('nexdev_elevators:server:requestFloor', elevatorId, floorId)
 end)
 
 -- ── Admin NUI Callbacks ──
@@ -227,17 +227,17 @@ end)
 
 RegisterNUICallback('adminCreateElevator', function(data, cb)
     cb('ok')
-    TriggerServerEvent('nex_elevators:server:createElevator', data)
+    TriggerServerEvent('nexdev_elevators:server:createElevator', data)
 end)
 
 RegisterNUICallback('adminUpdateElevator', function(data, cb)
     cb('ok')
-    TriggerServerEvent('nex_elevators:server:updateElevator', data.id, data.data)
+    TriggerServerEvent('nexdev_elevators:server:updateElevator', data.id, data.data)
 end)
 
 RegisterNUICallback('adminDeleteElevator', function(data, cb)
     cb('ok')
-    TriggerServerEvent('nex_elevators:server:deleteElevator', data.id)
+    TriggerServerEvent('nexdev_elevators:server:deleteElevator', data.id)
 end)
 
 RegisterNUICallback('adminStartGrab', function(_, cb)
@@ -339,7 +339,7 @@ end)
 -- SERVER RESPONSE: TELEPORT
 -- ═══════════════════════════════════════════════════════════
 
-RegisterNetEvent('nex_elevators:client:teleport', function(elevatorId, floorId)
+RegisterNetEvent('nexdev_elevators:client:teleport', function(elevatorId, floorId)
     local elevator = Elevators[elevatorId]
     if not elevator then return end
 
@@ -378,7 +378,7 @@ RegisterNetEvent('nex_elevators:client:teleport', function(elevatorId, floorId)
     isTransitioning = false
 end)
 
-RegisterNetEvent('nex_elevators:client:denied', function(reason)
+RegisterNetEvent('nexdev_elevators:client:denied', function(reason)
     CloseElevator()
     CloseAdmin()
     Bridge.Notify(reason or L('notify.access_denied'), 'error')

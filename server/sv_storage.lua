@@ -7,7 +7,7 @@
 -- ═══════════════════════════════════════════════════════════
 
 local JSON_PATH = 'data/elevators.json'
-local SQL_TABLE = 'nex_elevators'
+local SQL_TABLE = 'nexdev_elevators'
 
 local elevators = {}
 local backend   -- assigned below based on Config.Storage
@@ -55,16 +55,16 @@ function JsonBackend.load()
         local decoded = json.decode(file)
         if decoded and type(decoded) == 'table' then
             elevators = decoded
-            print(('[nex_elevators] Loaded %d elevator(s) from JSON.'):format(#elevators))
+            print(('[nexdev_elevators] Loaded %d elevator(s) from JSON.'):format(#elevators))
             return
         end
     end
 
     if seedFromConfig() then
         JsonBackend.saveAll()
-        print(('[nex_elevators] Imported %d elevator(s) from config as defaults (JSON).'):format(#elevators))
+        print(('[nexdev_elevators] Imported %d elevator(s) from config as defaults (JSON).'):format(#elevators))
     else
-        print('[nex_elevators] No saved elevators and no config defaults. Starting fresh.')
+        print('[nexdev_elevators] No saved elevators and no config defaults. Starting fresh.')
     end
 end
 
@@ -94,7 +94,7 @@ local SqlBackend = {}
 
 local function ensureMySQL()
     if MySQL and MySQL.query then return true end
-    print('^1[nex_elevators] Config.Storage = "sql" but oxmysql is not started. Falling back to no-op writes.^0')
+    print('^1[nexdev_elevators] Config.Storage = "sql" but oxmysql is not started. Falling back to no-op writes.^0')
     return false
 end
 
@@ -173,9 +173,9 @@ local function ensureSchema()
     end
 
     if fixes > 0 then
-        print(('^3[nex_elevators] Schema self-heal: applied %d column fix(es) to `%s`.^0'):format(fixes, SQL_TABLE))
+        print(('^3[nexdev_elevators] Schema self-heal: applied %d column fix(es) to `%s`.^0'):format(fixes, SQL_TABLE))
     else
-        print(('[nex_elevators] SQL schema verified OK (`%s`).'):format(SQL_TABLE))
+        print(('[nexdev_elevators] SQL schema verified OK (`%s`).'):format(SQL_TABLE))
     end
     return true
 end
@@ -207,7 +207,7 @@ function SqlBackend.load()
                 floors      = floors,
             }
         end
-        print(('[nex_elevators] Loaded %d elevator(s) from MySQL.'):format(#elevators))
+        print(('[nexdev_elevators] Loaded %d elevator(s) from MySQL.'):format(#elevators))
         return
     end
 
@@ -224,9 +224,9 @@ function SqlBackend.load()
             )
             elevators[i]._dbId = newId
         end
-        print(('[nex_elevators] Imported %d elevator(s) from config as defaults (SQL).'):format(#elevators))
+        print(('[nexdev_elevators] Imported %d elevator(s) from config as defaults (SQL).'):format(#elevators))
     else
-        print('[nex_elevators] No saved elevators and no config defaults. Starting fresh.')
+        print('[nexdev_elevators] No saved elevators and no config defaults. Starting fresh.')
     end
 end
 
@@ -349,5 +349,5 @@ end
 -- Load on startup
 CreateThread(function()
     LoadElevators()
-    TriggerClientEvent('nex_elevators:client:syncElevators', -1, elevators)
+    TriggerClientEvent('nexdev_elevators:client:syncElevators', -1, elevators)
 end)
