@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
---   NEX Elevators — Localization (shared: client + server)
+--   NEX.dev Elevators — Localization (shared: client + server)
 -- ════════════════════════════════════════════════════════════════════════════
 --   Loads locales/<Config.Locale>.json and exposes a global L(key, ...) used
 --   throughout the resource. English (en) is always loaded as the fallback so

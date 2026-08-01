@@ -43,10 +43,10 @@ export default function DevPanel() {
   };
 
   return (
-    <div className={`absolute bottom-4 right-4 z-[999] flex flex-col gap-2 min-w-[180px] rounded-[8px] border border-nex-border bg-nex-bg shadow-[0_20px_60px_rgba(0,0,0,0.65)] ${collapsed ? 'px-3 py-2' : 'px-4 py-3.5'}`}>
+    <div className={`absolute bottom-4 right-4 z-[999] flex flex-col gap-2 min-w-[180px] rounded-[8px] border border-nexdev-border bg-nexdev-bg shadow-[0_20px_60px_rgba(0,0,0,0.65)] ${collapsed ? 'px-3 py-2' : 'px-4 py-3.5'}`}>
       <button
         onClick={() => setCollapsed(!collapsed)}
-        className="text-[12px] font-medium text-nex-muted hover:text-nex-text transition-colors cursor-pointer text-left"
+        className="text-[12px] font-medium text-nexdev-muted hover:text-nexdev-text transition-colors cursor-pointer text-left"
       >
         {collapsed ? '+ Dev Tools' : '— Dev Tools'}
       </button>
@@ -84,7 +84,7 @@ export default function DevPanel() {
 
 function DevBtn({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="nex-btn-primary nex-btn-sm justify-start">
+    <button onClick={onClick} className="nexdev-btn-primary nexdev-btn-sm justify-start">
       {label}
     </button>
   );

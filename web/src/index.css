@@ -9,8 +9,8 @@
 /* Accent driven by Config.Theme.AccentColor; white by default so the stock
    look matches the nexdev_watermark black-and-white system exactly. */
 :root {
-  --nex-accent-rgb: 255 255 255;
-  --nex-accent-fg: 9 9 11;
+  --nexdev-accent-rgb: 255 255 255;
+  --nexdev-accent-fg: 9 9 11;
 }
 
 /* NUI page: transparent so the game world shows behind the overlay.
@@ -59,7 +59,7 @@ select {
 }
 input::placeholder,
 textarea::placeholder {
-  color: rgb(var(--nex-accent-rgb) / 0.32);
+  color: rgb(var(--nexdev-accent-rgb) / 0.32);
 }
 input:focus,
 select:focus,
@@ -89,7 +89,7 @@ input[type="number"] { -moz-appearance: textfield; }
   0%, 100% { opacity: 1; }
   50% { opacity: 0.25; }
 }
-.nex-blink {
+.nexdev-blink {
   animation: nexBlink 1.4s ease-in-out infinite;
 }
 
@@ -98,7 +98,7 @@ input[type="number"] { -moz-appearance: textfield; }
   from { opacity: 0; transform: scale(0.98) translateY(8px); }
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
-.nex-panel-in {
+.nexdev-panel-in {
   animation: nexPanelIn 0.18s ease-out;
 }
 
@@ -106,7 +106,7 @@ input[type="number"] { -moz-appearance: textfield; }
   from { opacity: 0; }
   to { opacity: 1; }
 }
-.nex-fade-in {
+.nexdev-fade-in {
   animation: nexFadeIn 0.14s ease-out;
 }
 
@@ -116,7 +116,7 @@ input[type="number"] { -moz-appearance: textfield; }
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.nex-tab-in {
+.nexdev-tab-in {
   animation: nexTabIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -124,7 +124,7 @@ input[type="number"] { -moz-appearance: textfield; }
   from { opacity: 1; transform: translateY(0); }
   to { opacity: 0; transform: translateY(-10px); }
 }
-.nex-tab-out {
+.nexdev-tab-out {
   animation: nexTabOut 0.14s ease-in forwards;
 }
 
@@ -135,45 +135,45 @@ input[type="number"] { -moz-appearance: textfield; }
      Layer stack, darkest to lightest:
        inset #101113 → chrome #141517 → body #1a1b1e → card #25262b
        → raised/active #2c2e33 → border #373a40 → accent (white). */
-  .nex-panel {
-    @apply rounded-[12px] border border-nex-line bg-nex-bg text-nex-text;
+  .nexdev-panel {
+    @apply rounded-[12px] border border-nexdev-line bg-nexdev-bg text-nexdev-text;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65),
                 inset 0 1px 0 rgba(255, 255, 255, 0.04);
   }
 
   /* Paper: bordered raised surface holding a group of rows. */
-  .nex-card {
-    @apply rounded-[8px] border border-nex-border bg-nex-surface;
+  .nexdev-card {
+    @apply rounded-[8px] border border-nexdev-border bg-nexdev-surface;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
   }
 
   /* Recessed strip/well: darker than the chrome, for tracks and gauges. */
-  .nex-inset {
+  .nexdev-inset {
     background: #101113;
     box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55);
   }
 
   /* Accent gradient monogram tile (watermark badge tile spec). */
-  .nex-tile {
+  .nexdev-tile {
     @apply flex items-center justify-center flex-shrink-0 text-accent-fg;
-    background: linear-gradient(135deg, rgb(var(--nex-accent-rgb)) 0%, rgb(var(--nex-accent-rgb) / 0.82) 100%);
+    background: linear-gradient(135deg, rgb(var(--nexdev-accent-rgb)) 0%, rgb(var(--nexdev-accent-rgb) / 0.82) 100%);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28),
                 inset 0 -8px 14px rgba(0, 0, 0, 0.22),
-                0 4px 14px rgb(var(--nex-accent-rgb) / 0.27);
+                0 4px 14px rgb(var(--nexdev-accent-rgb) / 0.27);
   }
 
   /* Watermark badge card: layered dark gradient + accent-tinted shadow.
      The top sheen is painted by ::before. */
-  .nex-badge {
+  .nexdev-badge {
     position: relative;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.08);
     background: linear-gradient(160deg, rgba(22, 22, 27, 0.94) 0%, rgba(10, 10, 12, 0.96) 60%, rgba(14, 14, 17, 0.94) 100%);
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55),
-                0 4px 24px rgb(var(--nex-accent-rgb) / 0.19),
+                0 4px 24px rgb(var(--nexdev-accent-rgb) / 0.19),
                 inset 0 1px 0 rgba(255, 255, 255, 0.06);
   }
-  .nex-badge::before {
+  .nexdev-badge::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -184,7 +184,7 @@ input[type="number"] { -moz-appearance: textfield; }
   /* ─── Buttons (Mantine variants from the watermark controls) ─── */
 
   /* Filled button (accent — white by default). */
-  .nex-btn-primary {
+  .nexdev-btn-primary {
     @apply h-9 px-[18px] text-[14px] inline-flex items-center justify-center gap-2
            bg-white text-accent-fg rounded-[8px] font-semibold cursor-pointer
            whitespace-nowrap hover:bg-white/[0.85] transition-colors
@@ -192,48 +192,48 @@ input[type="number"] { -moz-appearance: textfield; }
   }
 
   /* Default variant (dark surface + border). */
-  .nex-btn {
+  .nexdev-btn {
     @apply h-9 px-[18px] text-[14px] inline-flex items-center justify-center gap-2
            rounded-[8px] font-medium cursor-pointer whitespace-nowrap transition-colors
-           bg-nex-surface border border-nex-border text-nex-text
-           hover:bg-nex-line hover:text-white
+           bg-nexdev-surface border border-nexdev-border text-nexdev-text
+           hover:bg-nexdev-line hover:text-white
            disabled:opacity-40 disabled:pointer-events-none;
   }
 
   /* Subtle variant. */
-  .nex-btn-ghost {
+  .nexdev-btn-ghost {
     @apply h-9 px-[18px] text-[14px] inline-flex items-center justify-center gap-2
            rounded-[8px] font-medium cursor-pointer whitespace-nowrap transition-colors
-           text-nex-muted hover:bg-nex-surface hover:text-nex-text
+           text-nexdev-muted hover:bg-nexdev-surface hover:text-nexdev-text
            disabled:opacity-40 disabled:pointer-events-none;
   }
 
   /* Default variant, red text — destructive actions. */
-  .nex-btn-danger {
+  .nexdev-btn-danger {
     @apply h-9 px-[18px] text-[14px] inline-flex items-center justify-center gap-2
            rounded-[8px] font-medium cursor-pointer whitespace-nowrap transition-colors
-           bg-nex-surface border border-nex-border text-nex-danger
-           hover:bg-nex-line
+           bg-nexdev-surface border border-nexdev-border text-nexdev-danger
+           hover:bg-nexdev-line
            disabled:opacity-40 disabled:pointer-events-none;
   }
 
   /* Small size modifier (watermark `small` prop). */
-  .nex-btn-sm {
+  .nexdev-btn-sm {
     @apply h-8 px-3.5 text-[13px];
   }
 
   /* Square icon button (watermark close-button spec). */
-  .nex-icon-btn {
-    @apply flex h-8 w-8 items-center justify-center rounded-[8px] text-nex-muted
-           cursor-pointer hover:bg-nex-surface hover:text-white transition-colors;
+  .nexdev-icon-btn {
+    @apply flex h-8 w-8 items-center justify-center rounded-[8px] text-nexdev-muted
+           cursor-pointer hover:bg-nexdev-surface hover:text-white transition-colors;
   }
 
   /* ─── Inputs (watermark TextField spec) ─── */
-  .nex-input {
-    @apply h-9 px-3 bg-nex-surface border border-nex-border rounded-[8px]
-           text-nex-text text-[14px] font-normal focus:border-white/40 transition-colors;
+  .nexdev-input {
+    @apply h-9 px-3 bg-nexdev-surface border border-nexdev-border rounded-[8px]
+           text-nexdev-text text-[14px] font-normal focus:border-white/40 transition-colors;
   }
-  .nex-input-sm {
+  .nexdev-input-sm {
     @apply h-8 text-[13px];
   }
 }

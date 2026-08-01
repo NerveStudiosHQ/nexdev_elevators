@@ -58,15 +58,15 @@ export default function ElevatorPanel() {
 
           {/* ── Panel (fades out while in transit so only the vignette overlay shows) ── */}
           <motion.div
-            className="nex-panel relative flex w-[480px] max-w-full overflow-hidden"
+            className="nexdev-panel relative flex w-[480px] max-w-full overflow-hidden"
             variants={panelIn} initial="hidden" exit="exit"
             animate={moving
               ? { opacity: 0, scale: 0.98, y: 8, transition: { duration: 0.3, ease: 'easeIn', delay: 0.15 } }
               : 'show'}
           >
             {/* ═══ SHAFT (chrome band + recessed track well) ═══ */}
-            <div className="w-[64px] flex-shrink-0 bg-nex-dark border-r border-nex-line flex flex-col items-center pt-5 pb-4">
-              <div className="nex-inset relative flex-1 w-[22px] rounded-full border border-nex-line">
+            <div className="w-[64px] flex-shrink-0 bg-nexdev-dark border-r border-nexdev-line flex flex-col items-center pt-5 pb-4">
+              <div className="nexdev-inset relative flex-1 w-[22px] rounded-full border border-nexdev-line">
                 {/* floor stop dots */}
                 {floors.map((_, i) => {
                   const topPct = total > 1 ? (1 - i / (total - 1)) * 100 : 50;
@@ -75,13 +75,13 @@ export default function ElevatorPanel() {
                   return (
                     <div key={i}
                       className={`absolute left-1/2 rounded-full transition-all duration-500 ${
-                        active ? 'bg-white' : i === curIdx ? 'bg-white/40' : 'bg-nex-border'
+                        active ? 'bg-white' : i === curIdx ? 'bg-white/40' : 'bg-nexdev-border'
                       }`}
                       style={{
                         top: `${topPct}%`,
                         width: size, height: size,
                         marginTop: -size / 2, marginLeft: -size / 2,
-                        boxShadow: active ? '0 0 8px rgb(var(--nex-accent-rgb) / 0.6)' : 'none',
+                        boxShadow: active ? '0 0 8px rgb(var(--nexdev-accent-rgb) / 0.6)' : 'none',
                       }}
                     />
                   );
@@ -95,14 +95,14 @@ export default function ElevatorPanel() {
                   animate={{ top: `${carTopPct}%` }}
                   transition={{ duration: 0.8, ease: EASE }}
                 >
-                  <div className="nex-tile w-[14px] h-[22px] rounded-[5px]">
+                  <div className="nexdev-tile w-[14px] h-[22px] rounded-[5px]">
                     <div className="flex gap-[3px]">
                       <span className="w-px h-[10px] rounded-full bg-black/30" />
                       <span className="w-px h-[10px] rounded-full bg-black/30" />
                     </div>
                   </div>
                   {moving && (
-                    <div className="nex-blink absolute -inset-[3px] rounded-[7px] border border-white/40" />
+                    <div className="nexdev-blink absolute -inset-[3px] rounded-[7px] border border-white/40" />
                   )}
                 </motion.div>
               </div>
@@ -110,7 +110,7 @@ export default function ElevatorPanel() {
               {/* direction arrow slot (fixed height so the track never jumps) */}
               <div className="h-[18px] mt-2.5 flex items-center justify-center">
                 {moving && selected !== null && (
-                  <div className="nex-fade-in nex-blink text-white text-[10px]">
+                  <div className="nexdev-fade-in nexdev-blink text-white text-[10px]">
                     {tgtIdx > curIdx ? <FaArrowUp /> : <FaArrowDown />}
                   </div>
                 )}
@@ -121,27 +121,27 @@ export default function ElevatorPanel() {
             <div className="flex-1 flex flex-col min-w-0">
 
               {/* header (chrome band) */}
-              <div className="flex items-center justify-between gap-3 h-[56px] px-4 border-b border-nex-line bg-nex-dark flex-shrink-0">
+              <div className="flex items-center justify-between gap-3 h-[56px] px-4 border-b border-nexdev-line bg-nexdev-dark flex-shrink-0">
                 <div className="min-w-0">
                   <div className="text-[14px] font-semibold text-white leading-tight truncate">{data.name}</div>
-                  <div className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-nex-muted leading-none">
+                  <div className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-nexdev-muted leading-none">
                     <span
                       className="h-[5px] w-[5px] rounded-full flex-shrink-0 bg-white"
-                      style={{ boxShadow: '0 0 6px rgb(var(--nex-accent-rgb) / 0.5)' }}
+                      style={{ boxShadow: '0 0 6px rgb(var(--nexdev-accent-rgb) / 0.5)' }}
                     />
                     {total} {total === 1 ? t('elevator.floor_singular') : t('elevator.floor_plural')}
                   </div>
                 </div>
-                <div onClick={close} className="nex-icon-btn flex-shrink-0" title={t('elevator.close')}>
+                <div onClick={close} className="nexdev-icon-btn flex-shrink-0" title={t('elevator.close')}>
                   <FaXmark className="text-[14px]" />
                 </div>
               </div>
 
               {/* status strip (recessed chrome inset on the body) */}
-              <div className="mx-3 mt-3 h-10 px-3 rounded-[8px] bg-nex-dark border border-nex-line flex items-center justify-between gap-3 flex-shrink-0">
+              <div className="mx-3 mt-3 h-10 px-3 rounded-[8px] bg-nexdev-dark border border-nexdev-line flex items-center justify-between gap-3 flex-shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className={`w-[6px] h-[6px] rounded-full flex-shrink-0 ${moving ? 'bg-white nex-blink' : 'bg-white/40'}`} />
-                  <span className="text-[12px] font-medium text-nex-muted truncate">{moving ? t('elevator.in_transit') : t('elevator.current_floor')}</span>
+                  <span className={`w-[6px] h-[6px] rounded-full flex-shrink-0 ${moving ? 'bg-white nexdev-blink' : 'bg-white/40'}`} />
+                  <span className="text-[12px] font-medium text-nexdev-muted truncate">{moving ? t('elevator.in_transit') : t('elevator.current_floor')}</span>
                 </div>
                 <span className="text-[12px] font-semibold text-white tabular-nums truncate">{floors[curIdx]?.label ?? '—'}</span>
               </div>
@@ -161,23 +161,23 @@ export default function ElevatorPanel() {
                       key={floor.id} disabled={off}
                       onClick={() => pick(floor)}
                       className={`group w-full text-left flex items-center gap-3 px-3 py-2 min-h-[52px] rounded-[8px] border transition-colors ${
-                        sel ? 'bg-nex-line border-white/40'
-                        : cur ? 'bg-nex-line border-nex-border'
-                        : 'bg-nex-surface border-nex-border'
-                      } ${!off ? 'hover:bg-nex-line cursor-pointer' : ''} ${floor.locked ? 'opacity-45' : ''}`}
+                        sel ? 'bg-nexdev-line border-white/40'
+                        : cur ? 'bg-nexdev-line border-nexdev-border'
+                        : 'bg-nexdev-surface border-nexdev-border'
+                      } ${!off ? 'hover:bg-nexdev-line cursor-pointer' : ''} ${floor.locked ? 'opacity-45' : ''}`}
                       style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.03)' }}
                     >
                       {/* number tile (dark inset, accent when active) */}
                       <div className={`w-9 h-9 rounded-[6px] flex-shrink-0 flex items-center justify-center ${
-                        cur || sel ? 'nex-tile' : 'bg-nex-bg border border-nex-border'
+                        cur || sel ? 'nexdev-tile' : 'bg-nexdev-bg border border-nexdev-border'
                       }`}>
-                        <span className={`text-[13px] font-semibold tabular-nums ${cur || sel ? '' : 'text-nex-muted'}`}>{i + 1}</span>
+                        <span className={`text-[13px] font-semibold tabular-nums ${cur || sel ? '' : 'text-nexdev-muted'}`}>{i + 1}</span>
                       </div>
 
                       {/* text */}
                       <div className="flex-1 min-w-0">
-                        <div className={`text-[14px] font-medium truncate leading-tight ${cur || sel ? 'text-white' : 'text-nex-text'}`}>{floor.label}</div>
-                        <div className="text-[12px] text-nex-muted leading-tight mt-1">
+                        <div className={`text-[14px] font-medium truncate leading-tight ${cur || sel ? 'text-white' : 'text-nexdev-text'}`}>{floor.label}</div>
+                        <div className="text-[12px] text-nexdev-muted leading-tight mt-1">
                           {cur ? t('elevator.you_are_here') : floor.locked ? t('elevator.restricted') : t('elevator.available')}
                         </div>
                       </div>
@@ -185,16 +185,16 @@ export default function ElevatorPanel() {
                       {/* right slot */}
                       <div className="flex-shrink-0 flex items-center justify-end min-w-[20px]">
                         {floor.locked ? (
-                          <FaLock className="text-nex-muted text-[11px]" />
+                          <FaLock className="text-nexdev-muted text-[11px]" />
                         ) : cur ? (
-                          <span className="h-6 px-2 rounded-[6px] bg-nex-dark border border-nex-border inline-flex items-center gap-1.5">
-                            <span className="w-[5px] h-[5px] rounded-full bg-white" style={{ boxShadow: '0 0 6px rgb(var(--nex-accent-rgb) / 0.5)' }} />
-                            <span className="text-[11px] font-medium text-nex-text leading-none">{t('elevator.here')}</span>
+                          <span className="h-6 px-2 rounded-[6px] bg-nexdev-dark border border-nexdev-border inline-flex items-center gap-1.5">
+                            <span className="w-[5px] h-[5px] rounded-full bg-white" style={{ boxShadow: '0 0 6px rgb(var(--nexdev-accent-rgb) / 0.5)' }} />
+                            <span className="text-[11px] font-medium text-nexdev-text leading-none">{t('elevator.here')}</span>
                           </span>
                         ) : sel ? (
-                          <FaElevator className="nex-fade-in text-white text-[13px]" />
+                          <FaElevator className="nexdev-fade-in text-white text-[13px]" />
                         ) : (
-                          <FaChevronRight className="text-[10px] text-nex-muted opacity-0 group-hover:opacity-100 transition-all group-hover:translate-x-0.5" />
+                          <FaChevronRight className="text-[10px] text-nexdev-muted opacity-0 group-hover:opacity-100 transition-all group-hover:translate-x-0.5" />
                         )}
                       </div>
                     </button>
@@ -226,7 +226,7 @@ export default function ElevatorPanel() {
                   variants={panelIn} initial="hidden" animate="show"
                   transition={{ delay: 0.4 }}
                 >
-                  <div className="nex-tile h-10 w-10 rounded-[10px]">
+                  <div className="nexdev-tile h-10 w-10 rounded-[10px]">
                     <FaElevator className="text-[16px]" />
                   </div>
                   <div
@@ -237,7 +237,7 @@ export default function ElevatorPanel() {
                   </div>
                   <div className="mt-3 flex items-center gap-1.5">
                     {[0, 1, 2].map(i => (
-                      <span key={i} className="nex-blink w-[5px] h-[5px] rounded-full bg-white"
+                      <span key={i} className="nexdev-blink w-[5px] h-[5px] rounded-full bg-white"
                         style={{ animationDelay: `${i * 0.2}s`, boxShadow: '0 1px 6px rgba(0,0,0,0.6)' }} />
                     ))}
                   </div>
