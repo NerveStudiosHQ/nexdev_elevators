@@ -133,8 +133,14 @@ Config.Elevators = {
 Use the `/elevatoradmin` command to open the admin panel. Permission is granted via:
 
 - ACE permission: `nexdev_elevators.admin`
-- Framework admin/god groups (QBX, QBCore, ESX)
-- OX admin group
+- ACE permission: `command.elevatoradmin`
+
+Admin access is granted **only** through ACE permissions. Add one of these to
+your `server.cfg`:
+
+```cfg
+add_ace group.admin nexdev_elevators.admin allow
+```
 
 From the admin panel you can:
 
