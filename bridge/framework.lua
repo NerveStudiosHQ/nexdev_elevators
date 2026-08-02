@@ -72,12 +72,23 @@ end
 --- would randomly wipe ours. The NUI prompt is private to this resource.
 --- Prompt text like "[E] - Label  |  [Backspace] - Label" renders the
 --- bracketed keys as key-caps.
+--- Placement travels with every message (from Config.TextUI), so the prompt
+--- always renders where the config says without the NUI caching any state.
 ---@param text string
----@param opts? table { icon = string, ... }
+---@param opts? table { icon = string, position = string, offsetX = number, offsetY = number }
 function Bridge.ShowTextUI(text, opts)
+    opts = opts or {}
+    local placement = Config.TextUI or {}
+
     SendNUIMessage({
         action = 'showTextUI',
-        data = { text = text, icon = opts and opts.icon or nil },
+        data = {
+            text     = text,
+            icon     = opts.icon,
+            position = opts.position or placement.position,
+            offsetX  = opts.offsetX or placement.offsetX,
+            offsetY  = opts.offsetY or placement.offsetY,
+        },
     })
 end
 

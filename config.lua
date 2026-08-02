@@ -77,6 +77,26 @@ Config.Icons = {
     grab     = 'location-crosshairs', -- admin "confirm floor position" prompt
 }
 
+-- ═══════════════════════════════════════════════════════════
+-- TEXTUI POSITION
+-- Where the keypress prompt ("[E] - Open Elevator") sits on screen.
+--
+-- position — one of the nine screen anchors:
+--     'top-left'      'top-center'      'top-right'
+--     'center-left'   'center'          'center-right'
+--     'bottom-left'   'bottom-center'   'bottom-right'
+--
+-- offsetX / offsetY nudge the prompt away from that anchor, in pixels:
+--   offsetX > 0 moves it right, offsetY > 0 moves it down (negatives work too).
+--   Pixels are measured on a 1080p canvas and scale with the player's
+--   resolution, so one value looks identical at 720p, 1440p and 4K.
+-- ═══════════════════════════════════════════════════════════
+Config.TextUI = {
+    position = 'center-right',
+    offsetX  = 0,
+    offsetY  = 0,
+}
+
 --[[
     DEFAULT ELEVATORS
     These are only used on FIRST RUN if data/elevators.json doesn't exist yet.
