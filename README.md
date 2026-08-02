@@ -1,6 +1,6 @@
 # nexdev_elevators
 
-A fully-featured elevator system for FiveM with a modern React-based NUI interface, in-game admin panel, and multi-framework support.
+A fully-featured elevator system for FiveM with a modern NUI interface, in-game admin panel, and multi-framework support.
 
 ## Features
 
@@ -9,23 +9,25 @@ A fully-featured elevator system for FiveM with a modern React-based NUI interfa
 - **Grab Position** - Walk to a spot and press E to capture coordinates and heading when adding floors
 - **Job Restrictions** - Lock elevators or individual floors behind job requirements with minimum grade support
 - **Multi-Framework Support** - Works with QBox, QBCore, ESX, and OX out of the box
-- **Persistent Storage** - Elevator data saved to JSON and synced to all players in real time
+- **Persistent Storage** - Elevator data saved to JSON or MySQL and synced to all players in real time
 - **Server-Side Validation** - All permission checks and teleportation handled server-side with rate limiting
 
 ## Dependencies
 
 - [ox_lib](https://github.com/overextended/ox_lib)
 - One of the supported frameworks: `qbx_core`, `qb-core`, `es_extended`, or `ox_core`
+- [oxmysql](https://github.com/overextended/oxmysql) — only if `Config.Storage = 'sql'`
 
 ## Installation
 
 1. Download and place `nexdev_elevators` into your server's resources folder
 2. Add `ensure nexdev_elevators` to your `server.cfg` (after your framework and `ox_lib`)
-3. Set your framework in `config.lua`:
+3. Nothing to configure — `Config.Framework` defaults to `"auto"` and detects your core (`qbx_core`, `ox_core`, `es_extended` or `qb-core`) on start, printing what it found to the server console. Override it only if you run multiple cores or your framework starts *after* this resource:
    ```lua
-   Config.Framework = "qbox" -- "qbox", "qbcore", "esx", or "ox"
+   Config.Framework = "auto" -- "auto", "qbox", "qbcore", "esx", or "ox"
    ```
-4. Start your server — default elevators from the config are imported automatically on first run
+4. If you want SQL storage, set `Config.Storage = 'sql'` and run `install/schema.sql` once
+5. Start your server — default elevators from the config are imported automatically on first run
 
 ## Configuration
 
@@ -33,12 +35,63 @@ All settings are in `config.lua`:
 
 | Option | Default | Description |
 |---|---|---|
-| `Config.Framework` | `"qbox"` | Active framework |
+| `Config.Framework` | `"auto"` | Active framework — auto-detected from the running core |
+| `Config.Theme.AccentColor` | `'#6c82ff'` | Accent color for the entire interface |
+| `Config.Storage` | `'sql'` | `'json'` or `'sql'` |
 | `Config.Debug` | `false` | Draw debug zones |
 | `Config.InteractKey` | `38` (E) | Key to open the elevator panel |
 | `Config.ZoneSize` | `vec3(2.0, 2.0, 4.0)` | Interaction zone dimensions |
 | `Config.FadeDuration` | `800` | Screen fade duration in ms |
 | `Config.FreezeOnTransit` | `true` | Freeze player during teleport |
+| `Config.Locale` | `'en'` | Language file from `locales/` |
+| `Config.TextUI` | `bottom-center` | Where the keypress prompt renders |
+
+### Theme
+
+The whole interface is driven by one color:
+
+```lua
+Config.Theme = {
+    AccentColor = '#6c82ff',
+}
+```
+
+Accepts a hex string (`'#E11D48'`, `'#0EA5E9'`) or an `"R,G,B"` triplet (`'225,29,72'`). Every accented element — buttons, the elevator car, selected rows, progress bars, highlights — recolors to match, and text sitting on top of an accent fill automatically switches between black and white so any color stays readable.
+
+### Framework Detection
+
+With `Config.Framework = "auto"` the core is resolved on start from whichever resource is running, in this order:
+
+| Resource | Framework |
+|---|---|
+| `qbx_core` | `qbox` |
+| `ox_core` | `ox` |
+| `es_extended` | `esx` |
+| `qb-core` | `qbcore` |
+
+`qbx_core` is matched before `qb-core` so QBox servers running the qb-core compatibility shim are not misdetected. If no supported core is running, the resource falls back to standalone — job restrictions are skipped and admin access requires the `nexdev_elevators.admin` ACE. Detection only sees resources that have already started, so set the framework explicitly if your core starts after `nexdev_elevators`.
+
+### TextUI Position
+
+The keypress prompt (`[E] - Open Elevator`) can sit anywhere on screen:
+
+```lua
+Config.TextUI = {
+    position = 'bottom-center', -- anchor
+    offsetX  = 0,               -- px right (negative = left)
+    offsetY  = 0,               -- px down  (negative = up)
+}
+```
+
+Valid anchors:
+
+| | | |
+|---|---|---|
+| `top-left` | `top-center` | `top-right` |
+| `center-left` | `center` | `center-right` |
+| `bottom-left` | `bottom-center` | `bottom-right` |
+
+Offsets are measured on a 1080p canvas and scale with the player's resolution, so one value looks the same at 720p, 1440p and 4K. The position is read from `config.lua` at runtime.
 
 ### Sounds
 
@@ -52,9 +105,15 @@ Config.Sound = {
 }
 ```
 
+Set `Config.Sound` to `nil` to disable them.
+
+### Localization
+
+All user-facing text lives in `locales/<code>.json`. To add a language, copy `locales/en.json` to `locales/<code>.json`, translate the values (keep the keys and the `%s` placeholders), and set `Config.Locale` to that code. Missing keys fall back to English automatically.
+
 ### Default Elevators
 
-`Config.Elevators` defines the initial set of elevators imported on first run. After that, all elevator data is managed through the admin panel and stored in `data/elevators.json`.
+`Config.Elevators` defines the initial set of elevators imported on first run. After that, all elevator data is managed through the admin panel.
 
 ```lua
 Config.Elevators = {
@@ -80,46 +139,16 @@ Use the `/elevatoradmin` command to open the admin panel. Permission is granted 
 From the admin panel you can:
 
 - **Create** elevators with a name, optional job lock, and multiple floors
-- **Edit** existing elevators — rename, change restrictions, add/remove/reorder floors
+- **Edit** existing elevators — rename, change restrictions, add/remove floors
 - **Delete** elevators with a confirmation prompt
 - **Grab Position** — walk to a location and press E to capture coords + heading for a floor
+- **Teleport** to any elevator or floor to check placement
 
 All changes take effect immediately for all connected players without a server restart.
 
-## Project Structure
+## Support
 
-```
-nexdev_elevators/
-├── fxmanifest.lua          # Resource manifest
-├── config.lua              # Configuration
-├── bridge/                 # Framework abstraction layer
-│   ├── framework.lua       # Client bridge
-│   └── sv_framework.lua    # Server bridge
-├── client/
-│   └── cl_main.lua         # Zones, UI triggers, teleportation
-├── server/
-│   ├── sv_main.lua         # Events, permissions, admin commands
-│   └── sv_storage.lua      # JSON persistence
-├── data/
-│   └── elevators.json      # Persistent elevator data
-└── web/                    # React NUI (Vite + TypeScript + Tailwind)
-    ├── src/
-    │   ├── components/
-    │   │   ├── ElevatorPanel.tsx   # Player UI
-    │   │   └── AdminPanel.tsx      # Admin CRUD interface
-    │   └── utils/                  # NUI helpers
-    └── build/                      # Compiled assets
-```
-
-## Building the Web UI
-
-The web UI is pre-built in `web/build/`. If you need to make changes:
-
-```bash
-cd web
-npm install
-npm run build
-```
+For issues or questions, contact NEX.dev.
 
 ## License
 
