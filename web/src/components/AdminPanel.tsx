@@ -1,16 +1,16 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { useNuiEvent } from '../utils/useNuiEvent';
-import { fetchNui } from '../utils/fetchNui';
-import { applyAccent } from '../utils/theme';
-import { setLocale, t } from '../utils/locale';
-import { panelIn, tabSwap, fadeIn, toastIn } from '../utils/motion';
+import { ArrowLeft, ArrowUpDown, Crosshair, Lock, LockOpen, Navigation, Plus, X } from 'lucide-react';
 import {
-  FaXmark, FaPlus, FaTrash, FaPenToSquare, FaFloppyDisk,
-  FaLocationCrosshairs, FaLocationArrow, FaChevronLeft,
-  FaElevator, FaBuilding, FaLock, FaTriangleExclamation, FaCircleCheck,
-  FaLayerGroup, FaUnlock,
-} from 'react-icons/fa6';
+  Alert, AppBar, Avatar, Box, Button, Chip, Dialog, DialogActions, DialogContent,
+  DialogContentText, DialogTitle, Divider, Fade, IconButton, List, ListItemAvatar,
+  ListItemButton, ListItemText, Paper, Snackbar, Stack, TextField, Toolbar, Tooltip, Typography,
+} from '@mui/material';
+import { alpha, useTheme } from '@mui/material/styles';
+
+import { useNuiEvent } from '@/utils/useNuiEvent';
+import { fetchNui } from '@/utils/fetchNui';
+import { t } from '@/utils/locale';
+import { SURFACE } from '@/theme';
 
 interface Coords { x: number; y: number; z: number }
 interface JobReq { name: string; minGrade: number }
@@ -19,44 +19,16 @@ interface ElevatorData { name: string; jobRequired?: JobReq | null; floors: Floo
 type AdminPayload = ElevatorData[] | { elevators: ElevatorData[]; accent?: string; locale?: unknown };
 type Mode = 'view' | 'edit' | 'create';
 
-const parsePayload = (d: AdminPayload): { elevators: ElevatorData[]; accent?: string; locale?: unknown } =>
-  Array.isArray(d) ? { elevators: d } : { elevators: d?.elevators ?? [], accent: d?.accent, locale: d?.locale };
+const parsePayload = (d: AdminPayload): ElevatorData[] =>
+  Array.isArray(d) ? d : d?.elevators ?? [];
 
-const fmt = (c: Coords, h: number) => `${c.x.toFixed(1)}, ${c.y.toFixed(1)}, ${c.z.toFixed(1)} · ${h.toFixed(0)}°`;
-
-/** Watermark Card: bordered raised surface holding a group of divided rows. */
-function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div className={`nexdev-card px-4 ${className}`}>
-      <div className="divide-y divide-nexdev-line">{children}</div>
-    </div>
-  );
-}
-
-/** Watermark Row: label + hint on the left, control on the right. */
-function Row({ label, hint, children }: { label: React.ReactNode; hint?: React.ReactNode; children?: React.ReactNode }) {
-  return (
-    <div className="min-h-[54px] flex items-center justify-between gap-4 py-2.5">
-      <div className="flex flex-col min-w-0">
-        <span className="text-[14px] font-medium text-nexdev-text leading-snug">{label}</span>
-        {hint ? <span className="text-[12px] text-nexdev-muted leading-snug mt-0.5">{hint}</span> : null}
-      </div>
-      <div className="flex items-center gap-2 flex-shrink-0">{children}</div>
-    </div>
-  );
-}
-
-/** Square bordered icon button used inside cards/forms (h-9 to line up with inputs). */
-function TileBtn({ onClick, title, children }: { onClick: () => void; title: string; children: React.ReactNode }) {
-  return (
-    <div onClick={onClick} title={title}
-      className="w-9 h-9 rounded-[8px] flex-shrink-0 flex items-center justify-center bg-nexdev-bg border border-nexdev-border text-nexdev-muted hover:bg-nexdev-line hover:text-white cursor-pointer transition-colors">
-      {children}
-    </div>
-  );
-}
+const fmt = (c: Coords, h: number) =>
+  `${c.x.toFixed(1)}, ${c.y.toFixed(1)}, ${c.z.toFixed(1)} · ${h.toFixed(0)}°`;
 
 export default function AdminPanel() {
+  const theme = useTheme();
+  const accent = theme.palette.primary.main;
+
   const [visible, setVisible] = useState(false);
   const [elevators, setElevators] = useState<ElevatorData[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
@@ -73,359 +45,448 @@ export default function AdminPanel() {
   const [formFloors, setFormFloors] = useState<FloorData[]>([]);
 
   useNuiEvent<AdminPayload>('openAdmin', (d) => {
-    const { elevators: list, accent, locale } = parsePayload(d);
-    applyAccent(accent);
-    setLocale(locale);
+    const list = parsePayload(d);
     setElevators(list);
     if (!grabbing) { setMode('view'); setSelected(list.length ? 0 : null); reset(); }
     setGrabbing(false); setVisible(true);
   });
   useNuiEvent('closeAdmin', () => { setVisible(false); setGrabbing(false); });
-  useNuiEvent<{ success: boolean; message: string }>('adminResponse', (d) => { setToast({ msg: d.message, ok: d.success }); setTimeout(() => setToast(null), 3000); });
+  useNuiEvent<{ success: boolean; message: string }>('adminResponse', (d) => {
+    setToast({ msg: d.message, ok: d.success });
+    setTimeout(() => setToast(null), 3000);
+  });
   useNuiEvent<AdminPayload>('adminSyncElevators', (d) => {
-    const list = parsePayload(d).elevators;
+    const list = parsePayload(d);
     setElevators(list);
-    if (pendingSelect.current === 'last') { pendingSelect.current = null; setSelected(list.length ? list.length - 1 : null); setMode('view'); return; }
-    setSelected(prev => !list.length ? null : prev == null ? 0 : Math.min(prev, list.length - 1));
+    if (pendingSelect.current === 'last') {
+      pendingSelect.current = null;
+      setSelected(list.length ? list.length - 1 : null);
+      setMode('view');
+      return;
+    }
+    setSelected((prev) => (!list.length ? null : prev == null ? 0 : Math.min(prev, list.length - 1)));
   });
   useNuiEvent<Coords & { heading: number }>('adminCoordsResult', (d) => {
-    setFormFloors(p => [...p, { label: t('admin.new_floor_name', p.length + 1), coords: { x: d.x, y: d.y, z: d.z }, heading: d.heading, jobRequired: null }]);
+    setFormFloors((p) => [...p, {
+      label: t('admin.new_floor_name', p.length + 1),
+      coords: { x: d.x, y: d.y, z: d.z }, heading: d.heading, jobRequired: null,
+    }]);
   });
 
-  const close = useCallback(() => { setVisible(false); setConfirmDel(false); setGrabbing(false); fetchNui('closeAdmin'); }, []);
+  const close = useCallback(() => {
+    setVisible(false); setConfirmDel(false); setGrabbing(false); fetchNui('closeAdmin');
+  }, []);
 
   useEffect(() => {
     if (!visible) return;
     const fn = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return; e.preventDefault();
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      if (confirmDel) { setConfirmDel(false); return; }
       if (mode !== 'view') { setMode('view'); reset(); } else close();
     };
     window.addEventListener('keydown', fn);
     return () => window.removeEventListener('keydown', fn);
-  }, [visible, mode, close]);
+  }, [visible, mode, confirmDel, close]);
 
   function reset() { setFormName(''); setFormJob(''); setFormGrade('0'); setFormFloors([]); setConfirmDel(false); }
   function startCreate() { reset(); setMode('create'); }
   function startEdit() {
     if (selected == null) return;
-    const e = elevators[selected]; if (!e) return;
-    setFormName(e.name); setFormJob(e.jobRequired?.name || ''); setFormGrade(String(e.jobRequired?.minGrade ?? 0));
-    setFormFloors(e.floors.map(f => ({ ...f, coords: { ...f.coords } }))); setConfirmDel(false); setMode('edit');
+    const e = elevators[selected];
+    if (!e) return;
+    setFormName(e.name);
+    setFormJob(e.jobRequired?.name || '');
+    setFormGrade(String(e.jobRequired?.minGrade ?? 0));
+    setFormFloors(e.floors.map((f) => ({ ...f, coords: { ...f.coords } })));
+    setConfirmDel(false);
+    setMode('edit');
   }
   function save() {
     if (!formName.trim() || formFloors.length < 1) return;
-    const p = { name: formName.trim(), jobRequired: formJob.trim() ? { name: formJob.trim(), minGrade: parseInt(formGrade) || 0 } : null, floors: formFloors };
+    const p = {
+      name: formName.trim(),
+      jobRequired: formJob.trim() ? { name: formJob.trim(), minGrade: parseInt(formGrade) || 0 } : null,
+      floors: formFloors,
+    };
     if (mode === 'create') { pendingSelect.current = 'last'; fetchNui('adminCreateElevator', p); }
     else if (selected != null) fetchNui('adminUpdateElevator', { id: selected + 1, data: p });
     setMode('view'); reset();
   }
-  function del() { if (selected == null) return; fetchNui('adminDeleteElevator', { id: selected + 1 }); setSelected(null); setConfirmDel(false); setMode('view'); }
+  function del() {
+    if (selected == null) return;
+    fetchNui('adminDeleteElevator', { id: selected + 1 });
+    setSelected(null); setConfirmDel(false); setMode('view');
+  }
   function grab() { setGrabbing(true); setVisible(false); fetchNui('adminStartGrab'); }
-  function updFloor(i: number, u: Partial<FloorData>) { setFormFloors(p => p.map((f, j) => j === i ? { ...f, ...u } : f)); }
+  function updFloor(i: number, u: Partial<FloorData>) {
+    setFormFloors((p) => p.map((f, j) => (j === i ? { ...f, ...u } : f)));
+  }
   function tp(c: Coords, h: number) { fetchNui('adminTeleport', { x: c.x, y: c.y, z: c.z, heading: h }); }
 
   const el = selected != null ? elevators[selected] : null;
   const canSave = !!formName.trim() && formFloors.length >= 1;
-  const contentKey = mode !== 'view' ? 'form' : el ? `view-${selected}` : 'empty';
+  const contentKey = mode !== 'view' ? `form-${mode}` : el ? `view-${selected}` : 'empty';
 
   return (
-    <AnimatePresence>
-      {visible && (
-        <motion.div
-          key="admin-menu"
-          className="absolute inset-0 flex items-center justify-center p-6"
-          variants={fadeIn} initial="hidden" animate="show" exit="exit"
+    <Fade in={visible} timeout={{ enter: 160, exit: 140 }} unmountOnExit>
+      <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Box sx={{ position: 'absolute', inset: 0, bgcolor: alpha('#000', 0.62) }} />
+
+        <Paper
+          elevation={24}
+          sx={{
+            position: 'relative', width: 940, height: 606, maxWidth: '100%',
+            display: 'flex', flexDirection: 'column', overflow: 'hidden',
+            borderRadius: '10px', border: `1px solid ${SURFACE.line}`,
+            boxShadow: `0 34px 96px rgba(0,0,0,.75), 0 0 0 1px ${alpha(accent, 0.06)}`,
+          }}
         >
-          {/* Dim backdrop (visual only — closing is X button / Escape) */}
-          <div className="absolute inset-0 bg-black/55" />
+          {/* ═══ HEADER ═══ */}
+          <AppBar position="static">
+            <Toolbar sx={{ gap: 1.5 }}>
+              <Avatar
+                variant="rounded"
+                sx={{
+                  width: 36, height: 36, border: 'none', color: theme.palette.primary.contrastText,
+                  background: `linear-gradient(140deg, ${theme.palette.primary.light}, ${accent})`,
+                  boxShadow: `0 4px 16px ${alpha(accent, 0.35)}`,
+                }}
+              >
+                <ArrowUpDown size={20} strokeWidth={1.75} />
+              </Avatar>
+              <Typography variant="h6">{t('admin.title')}</Typography>
+              <Chip label={t('admin.subtitle')} size="small" variant="outlined" />
+              <Box sx={{ flex: 1 }} />
+              <Tooltip title={t('admin.close')}>
+                <IconButton size="small" onClick={close} aria-label={t('admin.close')}><X size={19} strokeWidth={1.75} /></IconButton>
+              </Tooltip>
+            </Toolbar>
+          </AppBar>
 
-          {/* Fixed 880×580 on the 1080p logical canvas — the root zoom keeps
-              it proportional on every real resolution (vh would double-scale
-              under zoom, so the height is a plain px value). */}
-          <motion.div
-            className="nexdev-panel relative w-[880px] h-[580px] max-w-full flex flex-col overflow-hidden"
-            variants={panelIn} initial="hidden" animate="show" exit="exit"
-          >
-            {/* ═══ HEADER (chrome band) ═══ */}
-            <div className="flex items-center justify-between gap-3 h-[56px] px-4 border-b border-nexdev-line bg-nexdev-dark flex-shrink-0">
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="text-[14px] font-semibold text-white whitespace-nowrap">{t('admin.title')}</span>
-                <span className="w-px h-4 bg-nexdev-line flex-shrink-0" />
-                <span className="text-[12px] text-nexdev-muted truncate">{t('admin.subtitle')}</span>
-              </div>
-              <div onClick={close} className="nexdev-icon-btn flex-shrink-0" title={t('admin.close')}>
-                <FaXmark className="text-[14px]" />
-              </div>
-            </div>
+          <Box sx={{ display: 'flex', flex: 1, minHeight: 0 }}>
+            {/* ═══ SIDEBAR ═══ */}
+            <Box
+              sx={{
+                width: 274, flexShrink: 0, display: 'flex', flexDirection: 'column',
+                bgcolor: SURFACE.chrome, borderRight: `1px solid ${SURFACE.line}`,
+              }}
+            >
+              <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', px: 2, pt: 2, pb: 1 }}>
+                <Typography variant="overline" color="text.secondary">{t('admin.elevators')}</Typography>
+                <Chip label={elevators.length} size="small" variant="outlined" />
+              </Stack>
 
-            {/* ═══ BODY ═══ */}
-            <div className="flex flex-1 min-h-0">
-              {/* Sidebar (chrome band) */}
-              <div className="w-[248px] flex-shrink-0 flex flex-col border-r border-nexdev-line bg-nexdev-dark">
-                <div className="flex items-center justify-between px-4 pt-3.5 pb-2">
-                  <span className="text-[12px] font-medium text-nexdev-muted">{t('admin.elevators')}</span>
-                  <span className="h-[22px] min-w-[22px] px-1.5 rounded-full bg-nexdev-surface border border-nexdev-border flex items-center justify-center text-[11px] font-medium text-nexdev-text tabular-nums">
-                    {elevators.length}
-                  </span>
-                </div>
+              <List sx={{ flex: 1, overflowY: 'auto', px: 1.25, pb: 1, minHeight: 0 }} dense>
+                {elevators.length === 0 && (
+                  <Stack spacing={0.5} sx={{ alignItems: 'center', py: 5, px: 2, textAlign: 'center' }}>
+                    <Typography variant="body2" color="text.secondary">{t('admin.empty_list')}</Typography>
+                    <Typography variant="caption" color="text.disabled">{t('admin.empty_list_hint')}</Typography>
+                  </Stack>
+                )}
 
-                <div className="flex-1 overflow-y-auto px-3 pb-3 flex flex-col gap-1.5 min-h-0">
-                  {elevators.length === 0 && (
-                    <div className="text-center py-10 px-4">
-                      <div className="text-[12px] text-nexdev-muted leading-relaxed">{t('admin.empty_list')}
-                        <div className="mt-1 text-[12px] text-nexdev-muted/70">{t('admin.empty_list_hint')}</div>
-                      </div>
-                    </div>
-                  )}
-                  {elevators.map((e, i) => {
-                    const active = i === selected && mode !== 'create';
-                    return (
-                      <div key={i}
-                        onClick={() => { setSelected(i); setMode('view'); setConfirmDel(false); }}
-                        className={`flex items-center gap-2.5 px-2.5 py-2 rounded-[8px] border cursor-pointer transition-colors ${
-                          active
-                            ? 'bg-nexdev-line border-nexdev-border'
-                            : 'bg-nexdev-bg border-nexdev-line hover:bg-nexdev-surface hover:border-nexdev-border'
-                        }`}
-                        style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.03)' }}
-                      >
-                        <div className={`w-9 h-9 rounded-[6px] flex-shrink-0 flex items-center justify-center ${
-                          active ? 'nexdev-tile' : 'bg-nexdev-surface border border-nexdev-border text-nexdev-muted'
-                        }`}>
-                          <FaBuilding className="text-[14px]" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className={`text-[14px] font-medium truncate leading-tight ${active ? 'text-white' : 'text-nexdev-text'}`}>{e.name}</div>
-                          <div className="text-[12px] text-nexdev-muted truncate leading-tight mt-0.5">
-                            {e.floors.length} {e.floors.length === 1 ? t('admin.floor_singular') : t('admin.floor_plural')}
-                            {e.jobRequired ? ` · ${e.jobRequired.name}` : ''}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                {elevators.map((e, i) => {
+                  const active = i === selected && mode !== 'create';
+                  return (
+                    <ListItemButton
+                      key={i}
+                      selected={active}
+                      onClick={() => { setSelected(i); setMode('view'); setConfirmDel(false); }}
+                      sx={{ mb: 0.75, py: 0.9, px: 1.15, ...(active ? {} : { bgcolor: SURFACE.paper, borderColor: SURFACE.line }) }}
+                    >
+                      <ListItemAvatar sx={{ minWidth: 44 }}>
+                        <Avatar
+                          variant="rounded"
+                          sx={{
+                            width: 34, height: 34,
+                            ...(active
+                              ? {
+                                  border: 'none', color: theme.palette.primary.contrastText,
+                                  background: `linear-gradient(140deg, ${theme.palette.primary.light}, ${accent})`,
+                                }
+                              : { bgcolor: SURFACE.card }),
+                          }}
+                        >
+                          {String(i + 1).padStart(2, '0')}
+                        </Avatar>
+                      </ListItemAvatar>
+                      <ListItemText
+                        primary={e.name}
+                        secondary={`${e.floors.length} ${e.floors.length === 1 ? t('admin.floor_singular') : t('admin.floor_plural')}${e.jobRequired ? ` · ${e.jobRequired.name}` : ''}`}
+                        slotProps={{
+                          primary: { noWrap: true, sx: active ? { color: accent } : undefined },
+                          secondary: { noWrap: true },
+                        }}
+                      />
+                    </ListItemButton>
+                  );
+                })}
+              </List>
 
-                <div className="p-3 border-t border-nexdev-line">
-                  <button onClick={startCreate} className="nexdev-btn-primary w-full">
-                    <FaPlus className="text-[12px]" /> {t('admin.new_elevator')}
-                  </button>
-                </div>
-              </div>
+              <Box sx={{ p: 1.5, borderTop: `1px solid ${SURFACE.line}` }}>
+                <Button fullWidth variant="contained" startIcon={<Plus size={15} strokeWidth={1.75} />} onClick={startCreate}>
+                  {t('admin.new_elevator')}
+                </Button>
+              </Box>
+            </Box>
 
-              {/* Content */}
-              <div className="relative flex-1 flex flex-col min-w-0">
-                <AnimatePresence mode="wait">
+            {/* ═══ CONTENT ═══ */}
+            <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+              <Fade in key={contentKey} timeout={220}>
+                <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
                   {mode !== 'view' ? (
-                    <motion.div key="form" variants={tabSwap} initial="hidden" animate="show" exit="exit" className="flex-1 flex flex-col min-h-0">
-                      <div className="flex-1 overflow-y-auto [scrollbar-gutter:stable] px-5 pt-5 pb-4 flex flex-col gap-3 min-h-0">
-                        <div className="flex items-center gap-3 px-1">
-                          <div onClick={() => { setMode('view'); reset(); }} className="nexdev-icon-btn bg-nexdev-surface border border-nexdev-border" title={t('admin.back')}>
-                            <FaChevronLeft className="text-[12px]" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="text-[15px] font-semibold text-white leading-tight truncate">{mode === 'create' ? t('admin.create_title') : t('admin.edit_title')}</div>
-                            <div className="text-[12px] text-nexdev-muted mt-0.5 truncate">{mode === 'create' ? t('admin.create_subtitle') : t('admin.editing', formName || '…')}</div>
-                          </div>
-                        </div>
+                    /* ───── FORM ───── */
+                    <>
+                      <Box sx={{ flex: 1, overflowY: 'auto', px: 3, py: 2.5, minHeight: 0 }}>
+                        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2.5 }}>
+                          <Tooltip title={t('admin.back')}>
+                            <IconButton
+                              size="small"
+                              onClick={() => { setMode('view'); reset(); }}
+                              aria-label={t('admin.back')}
+                              sx={{ bgcolor: SURFACE.card, border: `1px solid ${SURFACE.border}` }}
+                            >
+                              <ArrowLeft size={17} strokeWidth={1.75} />
+                            </IconButton>
+                          </Tooltip>
+                          <Box sx={{ minWidth: 0 }}>
+                            <Typography variant="h5" noWrap>
+                              {mode === 'create' ? t('admin.create_title') : t('admin.edit_title')}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+                              {mode === 'create' ? t('admin.create_subtitle') : t('admin.editing', formName || '…')}
+                            </Typography>
+                          </Box>
+                        </Stack>
 
-                        <Card>
-                          <Row label={t('admin.name_label')}>
-                            <input value={formName} onChange={e => setFormName(e.target.value)} placeholder={t('admin.name_placeholder')} className="nexdev-input w-[240px]" />
-                          </Row>
-                          <Row label={t('admin.job_label')} hint={t('admin.job_optional')}>
-                            <input value={formJob} onChange={e => setFormJob(e.target.value)} placeholder={t('admin.job_placeholder')} className="nexdev-input w-[240px]" />
-                          </Row>
-                          <Row label={t('admin.min_grade')}>
-                            <input type="number" value={formGrade} onChange={e => setFormGrade(e.target.value)} placeholder="0" className="nexdev-input w-[90px] text-center" />
-                          </Row>
-                        </Card>
+                        <Stack spacing={2}>
+                          <TextField
+                            fullWidth size="small" label={t('admin.name_label')} placeholder={t('admin.name_placeholder')}
+                            value={formName} onChange={(e) => setFormName(e.target.value)}
+                            error={formFloors.length > 0 && !formName.trim()}
+                            helperText={formFloors.length > 0 && !formName.trim() ? t('admin.name_required') : ' '}
+                          />
 
-                        <Card>
-                          <Row label={`${t('admin.floors_label')} (${formFloors.length})`}>
-                            <button onClick={grab} className="nexdev-btn nexdev-btn-sm bg-nexdev-line hover:bg-nexdev-border">
-                              <FaLocationCrosshairs className="text-[12px]" /> {t('admin.add_position')}
-                            </button>
-                          </Row>
+                          <Stack direction="row" spacing={2}>
+                            <TextField
+                              fullWidth size="small" label={t('admin.job_label')} placeholder={t('admin.job_placeholder')}
+                              helperText={t('admin.job_optional')}
+                              value={formJob} onChange={(e) => setFormJob(e.target.value)}
+                            />
+                            <TextField
+                              size="small" type="number" label={t('admin.min_grade')} sx={{ width: 130 }}
+                              helperText=" " value={formGrade} onChange={(e) => setFormGrade(e.target.value)}
+                              slotProps={{ htmlInput: { min: 0 } }}
+                            />
+                          </Stack>
+
+                          <Divider />
+
+                          <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+                            <Typography variant="overline" color="text.secondary">
+                              {t('admin.floors_label')} · {formFloors.length}
+                            </Typography>
+                            <Button size="small" variant="outlined" startIcon={<Crosshair size={15} strokeWidth={1.75} />} onClick={grab}>
+                              {t('admin.add_position')}
+                            </Button>
+                          </Stack>
 
                           {formFloors.length === 0 ? (
-                            <div className="flex flex-col items-center py-8">
-                              <div className="w-10 h-10 rounded-[8px] flex items-center justify-center bg-nexdev-bg border border-nexdev-border text-nexdev-muted">
-                                <FaLocationCrosshairs className="text-[15px]" />
-                              </div>
-                              <span className="mt-3 text-[13px] font-medium text-nexdev-text">{t('admin.no_floors')}</span>
-                              <span className="mt-1 text-[12px] text-nexdev-muted">{t('admin.no_floors_hint')}</span>
-                            </div>
+                            <Paper
+                              variant="outlined"
+                              sx={{ py: 5, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, bgcolor: SURFACE.paper, borderStyle: 'dashed' }}
+                            >
+                              <Avatar variant="rounded" sx={{ width: 42, height: 42, bgcolor: SURFACE.card }}>
+                                <Crosshair size={20} strokeWidth={1.75} />
+                              </Avatar>
+                              <Typography variant="subtitle2">{t('admin.no_floors')}</Typography>
+                              <Typography variant="caption" color="text.secondary">{t('admin.no_floors_hint')}</Typography>
+                            </Paper>
                           ) : (
-                            formFloors.map((fl, i) => (
-                              <div key={i} className="nexdev-fade-in py-3">
-                                <div className="flex items-center gap-2.5">
-                                  <div className="w-9 h-9 rounded-[6px] flex-shrink-0 flex items-center justify-center bg-nexdev-bg border border-nexdev-border">
-                                    <span className="text-[13px] font-semibold tabular-nums text-nexdev-muted">{i + 1}</span>
-                                  </div>
-                                  <input type="text" value={fl.label} onChange={e => updFloor(i, { label: e.target.value })} className="nexdev-input flex-1 min-w-0" placeholder={t('admin.floor_name_placeholder')} />
-                                  <TileBtn onClick={() => tp(fl.coords, fl.heading)} title={t('admin.teleport_here')}>
-                                    <FaLocationArrow className="text-[11px]" />
-                                  </TileBtn>
-                                  <TileBtn onClick={() => setFormFloors(p => p.filter((_, j) => j !== i))} title={t('admin.remove_floor')}>
-                                    <FaXmark className="text-[12px]" />
-                                  </TileBtn>
-                                </div>
-                                <div className="pl-[46px] mt-2 text-[12px] text-nexdev-muted tabular-nums flex items-center gap-1.5">
-                                  <FaLocationArrow className="text-[8px] flex-shrink-0" /> {fmt(fl.coords, fl.heading)}
-                                </div>
-                                <div className="pl-[46px] mt-2 flex gap-2">
-                                  <input type="text" value={fl.jobRequired?.name || ''} onChange={e => { const v = e.target.value.trim(); updFloor(i, { jobRequired: v ? { name: v, minGrade: fl.jobRequired?.minGrade ?? 0 } : null }); }} className="nexdev-input nexdev-input-sm flex-1 min-w-0" placeholder={t('admin.floor_job_placeholder')} />
-                                  <input type="number" value={fl.jobRequired?.minGrade ?? ''} onChange={e => { if (!fl.jobRequired?.name) return; updFloor(i, { jobRequired: { name: fl.jobRequired.name, minGrade: parseInt(e.target.value) || 0 } }); }} className="nexdev-input nexdev-input-sm w-[64px] text-center" placeholder={t('admin.grade_placeholder')} />
-                                </div>
-                              </div>
-                            ))
-                          )}
-                        </Card>
+                            <Stack spacing={1.25}>
+                              {formFloors.map((fl, i) => (
+                                <Paper key={i} variant="outlined" sx={{ p: 1.5, bgcolor: SURFACE.paper }}>
+                                  <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
+                                    <Avatar variant="rounded" sx={{ width: 34, height: 34, bgcolor: SURFACE.card }}>{i + 1}</Avatar>
+                                    <TextField
+                                      fullWidth size="small" placeholder={t('admin.floor_name_placeholder')}
+                                      value={fl.label} onChange={(e) => updFloor(i, { label: e.target.value })}
+                                    />
+                                    <Tooltip title={t('admin.teleport_here')}>
+                                      <IconButton size="small" onClick={() => tp(fl.coords, fl.heading)} aria-label={t('admin.teleport_here')} sx={{ border: `1px solid ${SURFACE.border}` }}>
+                                        <Navigation size={16} strokeWidth={1.75} />
+                                      </IconButton>
+                                    </Tooltip>
+                                    <Tooltip title={t('admin.remove_floor')}>
+                                      <IconButton
+                                        size="small" aria-label={t('admin.remove_floor')} sx={{ border: `1px solid ${SURFACE.border}`, '&:hover': { color: 'error.main' } }}
+                                        onClick={() => setFormFloors((p) => p.filter((_, j) => j !== i))}
+                                      >
+                                        <X size={16} strokeWidth={1.75} />
+                                      </IconButton>
+                                    </Tooltip>
+                                  </Stack>
 
-                        <AnimatePresence>
-                          {formFloors.length > 0 && !formName.trim() && (
-                            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-                              <div className="nexdev-card flex items-center gap-2.5 px-3.5 py-2.5">
-                                <FaTriangleExclamation className="text-white text-[12px] flex-shrink-0" />
-                                <span className="text-[12px] text-nexdev-text">{t('admin.name_required')}</span>
-                              </div>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </div>
+                                  <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', mt: 1.25, ml: 0.5 }}>
+                                    <Box component={Navigation} size={11} strokeWidth={1.75} sx={{ color: 'text.disabled', flexShrink: 0 }} />
+                                    <Typography variant="caption" color="text.secondary">{fmt(fl.coords, fl.heading)}</Typography>
+                                  </Stack>
 
-                      {/* footer (chrome band) */}
-                      <div className="flex items-center justify-between gap-3 px-5 py-3 border-t border-nexdev-line bg-nexdev-dark flex-shrink-0">
-                        <button onClick={() => { setMode('view'); reset(); }} className="nexdev-btn">{t('admin.cancel')}</button>
-                        <button onClick={save} disabled={!canSave} className="nexdev-btn-primary">
-                          <FaFloppyDisk className="text-[13px]" /> {mode === 'create' ? t('admin.create_title') : t('admin.save_changes')}
-                        </button>
-                      </div>
-                    </motion.div>
+                                  <Stack direction="row" spacing={1.25} sx={{ mt: 1.25 }}>
+                                    <TextField
+                                      fullWidth size="small" placeholder={t('admin.floor_job_placeholder')}
+                                      value={fl.jobRequired?.name || ''}
+                                      onChange={(e) => {
+                                        const v = e.target.value.trim();
+                                        updFloor(i, { jobRequired: v ? { name: v, minGrade: fl.jobRequired?.minGrade ?? 0 } : null });
+                                      }}
+                                    />
+                                    <TextField
+                                      size="small" type="number" placeholder={t('admin.grade_placeholder')} sx={{ width: 96 }}
+                                      value={fl.jobRequired?.minGrade ?? ''}
+                                      onChange={(e) => {
+                                        if (!fl.jobRequired?.name) return;
+                                        updFloor(i, { jobRequired: { name: fl.jobRequired.name, minGrade: parseInt(e.target.value) || 0 } });
+                                      }}
+                                    />
+                                  </Stack>
+                                </Paper>
+                              ))}
+                            </Stack>
+                          )}
+                        </Stack>
+                      </Box>
+
+                      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between', px: 3, py: 1.75, bgcolor: SURFACE.chrome, borderTop: `1px solid ${SURFACE.line}`, flexShrink: 0 }}>
+                        <Button onClick={() => { setMode('view'); reset(); }}>{t('admin.cancel')}</Button>
+                        <Button variant="contained" disabled={!canSave} onClick={save}>
+                          {mode === 'create' ? t('admin.create_title') : t('admin.save_changes')}
+                        </Button>
+                      </Stack>
+                    </>
                   ) : el ? (
-                    <motion.div key={contentKey} variants={tabSwap} initial="hidden" animate="show" exit="exit" className="flex-1 flex flex-col min-h-0">
-                      <div className="flex-1 overflow-y-auto [scrollbar-gutter:stable] px-5 pt-5 pb-4 flex flex-col gap-3 min-h-0">
-                        {/* title */}
-                        <div className="px-1">
-                          <div className="text-[16px] font-semibold text-white leading-tight truncate">{el.name}</div>
-                          <div className="flex items-center gap-2 mt-1.5 text-[12px] text-nexdev-muted">
-                            <span className="inline-flex items-center gap-1.5"><FaLayerGroup className="text-[10px]" /> {el.floors.length} {el.floors.length === 1 ? t('admin.floor_singular') : t('admin.floor_plural')}</span>
-                            <span className="w-[3px] h-[3px] rounded-full bg-nexdev-border" />
-                            {el.jobRequired
-                              ? <span className="inline-flex items-center gap-1.5"><FaLock className="text-[10px]" /> {el.jobRequired.name} · {t('admin.grade_plus', el.jobRequired.minGrade)}</span>
-                              : <span className="inline-flex items-center gap-1.5"><FaUnlock className="text-[10px]" /> {t('admin.public_access')}</span>}
-                          </div>
-                        </div>
+                    /* ───── VIEW ───── */
+                    <>
+                      <Box sx={{ flex: 1, overflowY: 'auto', px: 3, py: 2.5, minHeight: 0 }}>
+                        <Typography variant="h5" noWrap>{el.name}</Typography>
+                        <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
+                          <Chip
+                            size="small" variant="outlined"
+                            label={`${el.floors.length} ${el.floors.length === 1 ? t('admin.floor_singular') : t('admin.floor_plural')}`}
+                          />
+                          {el.jobRequired ? (
+                            <Chip size="small" variant="outlined" icon={<Lock size={15} strokeWidth={1.75} />}
+                              label={`${el.jobRequired.name} · ${t('admin.grade_plus', el.jobRequired.minGrade)}`} />
+                          ) : (
+                            <Chip size="small" variant="outlined" icon={<LockOpen size={15} strokeWidth={1.75} />} label={t('admin.public_access')} />
+                          )}
+                        </Stack>
 
-                        {/* stats */}
-                        <div className="grid grid-cols-3 gap-3">
-                          <Stat icon={<FaLayerGroup />} label={t('admin.stat_floors')} value={el.floors.length} />
-                          <Stat icon={<FaLock />} label={t('admin.stat_restricted')} value={el.floors.filter(f => !!f.jobRequired).length} />
-                          <Stat icon={el.jobRequired ? <FaLock /> : <FaUnlock />} label={t('admin.stat_access')} value={el.jobRequired ? el.jobRequired.name : t('admin.public')} />
-                        </div>
+                        <Stack direction="row" spacing={1.5} sx={{ mt: 2.5 }}>
+                          <Stat label={t('admin.stat_floors')} value={el.floors.length} />
+                          <Stat label={t('admin.stat_restricted')} value={el.floors.filter((f) => !!f.jobRequired).length} />
+                          <Stat label={t('admin.stat_access')} value={el.jobRequired ? el.jobRequired.name : t('admin.public')} />
+                        </Stack>
 
-                        {/* floors */}
-                        <div className="px-1 pt-1 text-[12px] font-medium text-nexdev-muted">{t('admin.floors_destinations')}</div>
-                        <Card>
+                        <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mt: 3, mb: 1 }}>
+                          {t('admin.floors_destinations')}
+                        </Typography>
+
+                        <Stack spacing={1}>
                           {el.floors.map((f, i) => (
-                            <div key={i} className="min-h-[56px] flex items-center gap-3 py-2.5">
-                              <div className="w-9 h-9 rounded-[6px] flex-shrink-0 flex items-center justify-center bg-nexdev-bg border border-nexdev-border">
-                                <span className="text-[13px] font-semibold tabular-nums text-nexdev-muted">{i + 1}</span>
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="text-[14px] font-medium text-nexdev-text truncate leading-tight flex items-center gap-2">
-                                  {f.label}
-                                  {f.jobRequired && (
-                                    <span className="h-5 px-1.5 rounded-[5px] bg-nexdev-bg border border-nexdev-border text-nexdev-muted inline-flex items-center gap-1 text-[10px] font-medium flex-shrink-0">
-                                      <FaLock className="text-[7px]" />{f.jobRequired.name}
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="text-[12px] tabular-nums text-nexdev-muted mt-1 flex items-center gap-1.5 leading-tight">
-                                  <FaLocationArrow className="text-[8px] flex-shrink-0" /> {fmt(f.coords, f.heading)}
-                                </div>
-                              </div>
-                              <button onClick={() => tp(f.coords, f.heading)} title={t('admin.teleport_to_floor')}
-                                className="nexdev-btn nexdev-btn-sm bg-nexdev-line hover:bg-nexdev-border flex-shrink-0">
-                                <FaLocationArrow className="text-[10px]" /> {t('admin.teleport')}
-                              </button>
-                            </div>
+                            <Paper key={i} variant="outlined" sx={{ px: 1.75, py: 1.25, bgcolor: SURFACE.paper }}>
+                              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                                <Avatar variant="rounded" sx={{ width: 34, height: 34, bgcolor: SURFACE.card }}>{i + 1}</Avatar>
+                                <Box sx={{ flex: 1, minWidth: 0 }}>
+                                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                                    <Typography variant="subtitle2" noWrap>{f.label}</Typography>
+                                    {f.jobRequired && (
+                                      <Chip size="small" variant="outlined" icon={<Lock size={15} strokeWidth={1.75} />} label={f.jobRequired.name} />
+                                    )}
+                                  </Stack>
+                                  <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', mt: 0.25 }}>
+                                    <Box component={Navigation} size={11} strokeWidth={1.75} sx={{ color: 'text.disabled', flexShrink: 0 }} />
+                                    <Typography variant="caption" color="text.secondary">{fmt(f.coords, f.heading)}</Typography>
+                                  </Stack>
+                                </Box>
+                                <Tooltip title={t('admin.teleport_to_floor')}>
+                                  <Button size="small" variant="outlined" startIcon={<Navigation size={15} strokeWidth={1.75} />} onClick={() => tp(f.coords, f.heading)} aria-label={t('admin.teleport_to_floor')}>
+                                    {t('admin.teleport')}
+                                  </Button>
+                                </Tooltip>
+                              </Stack>
+                            </Paper>
                           ))}
-                        </Card>
-                      </div>
+                        </Stack>
+                      </Box>
 
-                      {/* footer (chrome band) */}
-                      <div className="flex items-center justify-between gap-3 px-5 py-3 border-t border-nexdev-line bg-nexdev-dark flex-shrink-0">
-                        {!confirmDel ? (
-                          <>
-                            <button onClick={() => setConfirmDel(true)} className="nexdev-btn-danger" title={t('admin.delete')}>
-                              <FaTrash className="text-[12px]" /> {t('admin.delete')}
-                            </button>
-                            <div className="flex items-center gap-2">
-                              <button onClick={() => el.floors[0] && tp(el.floors[0].coords, el.floors[0].heading)} className="nexdev-btn" title={t('admin.teleport_to_elevator')}>
-                                <FaLocationArrow className="text-[12px]" /> {t('admin.teleport')}
-                              </button>
-                              <button onClick={startEdit} className="nexdev-btn-primary" title={t('admin.edit')}>
-                                <FaPenToSquare className="text-[12px]" /> {t('admin.edit')}
-                              </button>
-                            </div>
-                          </>
-                        ) : (
-                          <div className="nexdev-fade-in flex-1 flex items-center justify-between gap-3 min-w-0">
-                            <span className="text-[13px] text-nexdev-text truncate">{t('admin.delete_confirm', el.name)}</span>
-                            <div className="flex items-center gap-2 flex-shrink-0">
-                              <button onClick={() => setConfirmDel(false)} className="nexdev-btn">{t('admin.cancel')}</button>
-                              <button onClick={del} className="nexdev-btn-primary">{t('admin.confirm')}</button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </motion.div>
+                      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between', px: 3, py: 1.75, bgcolor: SURFACE.chrome, borderTop: `1px solid ${SURFACE.line}`, flexShrink: 0 }}>
+                        <Button color="error" onClick={() => setConfirmDel(true)}>
+                          {t('admin.delete')}
+                        </Button>
+                        <Stack direction="row" spacing={1.25}>
+                          <Tooltip title={t('admin.teleport_to_elevator')}>
+                            <Button variant="outlined" startIcon={<Navigation size={15} strokeWidth={1.75} />} aria-label={t('admin.teleport_to_elevator')}
+                              onClick={() => el.floors[0] && tp(el.floors[0].coords, el.floors[0].heading)}>
+                              {t('admin.teleport')}
+                            </Button>
+                          </Tooltip>
+                          <Button variant="contained" onClick={startEdit}>
+                            {t('admin.edit')}
+                          </Button>
+                        </Stack>
+                      </Stack>
+                    </>
                   ) : (
-                    <motion.div key="empty" variants={tabSwap} initial="hidden" animate="show" exit="exit" className="flex-1 flex items-center justify-center">
-                      <div className="text-center max-w-xs flex flex-col items-center">
-                        <div className="w-12 h-12 rounded-[10px] flex items-center justify-center bg-nexdev-surface border border-nexdev-border text-nexdev-muted">
-                          <FaElevator className="text-[18px]" />
-                        </div>
-                        <div className="text-[14px] font-semibold text-white mt-4">{t('admin.select_title')}</div>
-                        <div className="text-[12px] text-nexdev-muted mt-1.5 leading-relaxed">{t('admin.select_hint_1')}<br />{t('admin.select_hint_2')}</div>
-                      </div>
-                    </motion.div>
+                    /* ───── EMPTY ───── */
+                    <Stack spacing={1} sx={{ alignItems: 'center', justifyContent: 'center', flex: 1, px: 4, textAlign: 'center' }}>
+                      <Avatar variant="rounded" sx={{ width: 56, height: 56, bgcolor: SURFACE.card, mb: 1 }}>
+                        <ArrowUpDown size={26} strokeWidth={1.75} />
+                      </Avatar>
+                      <Typography variant="h5">{t('admin.select_title')}</Typography>
+                      <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 320 }}>
+                        {t('admin.select_hint_1')} {t('admin.select_hint_2')}
+                      </Typography>
+                    </Stack>
                   )}
-                </AnimatePresence>
-              </div>
-            </div>
-          </motion.div>
+                </Box>
+              </Fade>
+            </Box>
+          </Box>
+        </Paper>
 
-          {/* toast */}
-          <AnimatePresence>
-            {toast && (
-              <motion.div
-                className="absolute left-1/2 -translate-x-1/2 bottom-10 flex items-center gap-2 px-4 py-2.5 rounded-[8px] bg-nexdev-surface border border-nexdev-border shadow-[0_12px_32px_rgba(0,0,0,0.5)]"
-                variants={toastIn} initial="hidden" animate="show" exit="exit"
-              >
-                {toast.ok ? <FaCircleCheck className="text-white text-[13px]" /> : <FaTriangleExclamation className="text-nexdev-danger text-[13px]" />}
-                <span className="text-[13px] font-medium text-nexdev-text">{toast.msg}</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.div>
-      )}
-    </AnimatePresence>
+        {/* delete confirmation */}
+        <Dialog open={confirmDel} onClose={() => setConfirmDel(false)} maxWidth="xs" fullWidth>
+          <DialogTitle>{t('admin.delete')}</DialogTitle>
+          <DialogContent>
+            <DialogContentText sx={{ fontSize: '0.82rem' }}>
+              {t('admin.delete_confirm', el?.name ?? '')}
+            </DialogContentText>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button onClick={() => setConfirmDel(false)}>{t('admin.cancel')}</Button>
+            <Button variant="contained" color="error" onClick={del}>
+              {t('admin.confirm')}
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        <Snackbar open={!!toast} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }} sx={{ position: 'absolute' }}>
+          <Alert severity={toast?.ok ? 'success' : 'error'} variant="standard" sx={{ boxShadow: '0 12px 34px rgba(0,0,0,.55)' }}>
+            {toast?.msg}
+          </Alert>
+        </Snackbar>
+      </Box>
+    </Fade>
   );
 }
 
-function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) {
+/** Typographic stat tile — label over value, no icon. */
+function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="nexdev-card px-3.5 py-3 flex items-center gap-3 min-w-0">
-      <div className="w-9 h-9 rounded-[6px] flex-shrink-0 flex items-center justify-center bg-nexdev-bg border border-nexdev-border text-nexdev-muted text-[13px]">
-        {icon}
-      </div>
-      <div className="min-w-0">
-        <div className="text-[11px] font-medium text-nexdev-muted leading-tight">{label}</div>
-        <div className="text-[15px] font-semibold text-white tabular-nums truncate capitalize leading-tight mt-0.5">{value}</div>
-      </div>
-    </div>
+    <Paper variant="outlined" sx={{ flex: 1, minWidth: 0, px: 2, py: 1.5, bgcolor: SURFACE.paper }}>
+      <Typography variant="overline" color="text.secondary" sx={{ display: 'block' }}>{label}</Typography>
+      <Typography variant="h5" noWrap sx={{ textTransform: 'capitalize', mt: 0.25 }}>{value}</Typography>
+    </Paper>
   );
 }

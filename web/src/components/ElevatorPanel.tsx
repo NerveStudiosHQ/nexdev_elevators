@@ -1,24 +1,29 @@
 import { useState, useEffect, useCallback } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { useNuiEvent } from '../utils/useNuiEvent';
-import { fetchNui } from '../utils/fetchNui';
-import { applyAccent } from '../utils/theme';
-import { setLocale, t } from '../utils/locale';
-import { EASE, panelIn, tabSwap, fadeIn } from '../utils/motion';
-import { FaXmark, FaLock, FaChevronRight, FaArrowUp, FaArrowDown, FaElevator } from 'react-icons/fa6';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Crosshair, Lock, X } from 'lucide-react';
+import {
+  Avatar, Box, Chip, Divider, Fade, IconButton, LinearProgress, List, ListItemAvatar,
+  ListItemButton, ListItemText, Paper, Stack, Tooltip, Typography, Zoom,
+} from '@mui/material';
+import { alpha, useTheme } from '@mui/material/styles';
 
-interface ElevatorFloor { id: number; label: string; locked: boolean; current: boolean; }
-interface ElevatorData { id: string; name: string; currentFloor: number; floors: ElevatorFloor[]; accent?: string; locale?: unknown; }
+import { useNuiEvent } from '@/utils/useNuiEvent';
+import { fetchNui } from '@/utils/fetchNui';
+import { t } from '@/utils/locale';
+import { FONT, SURFACE } from '@/theme';
+
+interface ElevatorFloor { id: number; label: string; locked: boolean; current: boolean }
+interface ElevatorData { id: string; name: string; currentFloor: number; floors: ElevatorFloor[]; accent?: string; locale?: unknown }
 
 export default function ElevatorPanel() {
+  const theme = useTheme();
+  const accent = theme.palette.primary.main;
+
   const [visible, setVisible] = useState(false);
   const [data, setData] = useState<ElevatorData | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [moving, setMoving] = useState(false);
 
   useNuiEvent<ElevatorData>('openElevator', (d) => {
-    applyAccent(d?.accent);
-    setLocale(d?.locale);
     setData(d); setSelected(null); setMoving(false); setVisible(true);
   });
   useNuiEvent('closeElevator', () => setVisible(false));
@@ -41,212 +46,232 @@ export default function ElevatorPanel() {
   if (!data) return null;
   const floors = data.floors;
   const total = floors.length;
-  const curIdx = floors.findIndex(f => f.current);
-  const tgtIdx = selected !== null ? floors.findIndex(f => f.id === selected) : curIdx;
+  const curIdx = floors.findIndex((f) => f.current);
+  const tgtIdx = selected !== null ? floors.findIndex((f) => f.id === selected) : curIdx;
   const carTopPct = total > 1 ? (1 - tgtIdx / (total - 1)) * 100 : 50;
+  const goingUp = tgtIdx > curIdx;
 
   return (
-    <AnimatePresence>
-      {visible && (
-        <motion.div
-          key="elevator-menu"
-          className="absolute inset-0 flex items-center justify-center p-6"
-          variants={fadeIn} initial="hidden" animate="show" exit="exit"
-        >
-          {/* Dim backdrop (visual only — closing is X button / Escape) */}
-          <div className="absolute inset-0 bg-black/55" />
+    <Fade in={visible} timeout={{ enter: 160, exit: 140 }} unmountOnExit>
+      <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Box sx={{ position: 'absolute', inset: 0, bgcolor: alpha('#000', 0.62) }} />
 
-          {/* ── Panel (fades out while in transit so only the vignette overlay shows) ── */}
-          <motion.div
-            className="nexdev-panel relative flex w-[480px] max-w-full overflow-hidden"
-            variants={panelIn} initial="hidden" exit="exit"
-            animate={moving
-              ? { opacity: 0, scale: 0.98, y: 8, transition: { duration: 0.3, ease: 'easeIn', delay: 0.15 } }
-              : 'show'}
+        {/* ═══ PANEL ═══ */}
+        <Zoom in={visible && !moving} timeout={{ enter: 200, exit: 220 }}>
+          <Paper
+            elevation={24}
+            sx={{
+              position: 'relative', display: 'flex', width: 512, maxWidth: '100%',
+              overflow: 'hidden', borderRadius: '10px', border: `1px solid ${SURFACE.line}`,
+              boxShadow: `0 32px 90px rgba(0,0,0,.75), 0 0 0 1px ${alpha(accent, 0.06)}`,
+            }}
           >
-            {/* ═══ SHAFT (chrome band + recessed track well) ═══ */}
-            <div className="w-[64px] flex-shrink-0 bg-nexdev-dark border-r border-nexdev-line flex flex-col items-center pt-5 pb-4">
-              <div className="nexdev-inset relative flex-1 w-[22px] rounded-full border border-nexdev-line">
-                {/* floor stop dots */}
+            {/* ── Shaft ── */}
+            <Box
+              sx={{
+                width: 78, flexShrink: 0, bgcolor: SURFACE.chrome, borderRight: `1px solid ${SURFACE.line}`,
+                display: 'flex', flexDirection: 'column', alignItems: 'center', py: 2.5,
+              }}
+            >
+              <Box
+                sx={{
+                  position: 'relative', flex: 1, width: 26, borderRadius: 99,
+                  bgcolor: SURFACE.well, border: `1px solid ${SURFACE.line}`,
+                  boxShadow: 'inset 0 2px 10px rgba(0,0,0,.6)',
+                }}
+              >
                 {floors.map((_, i) => {
-                  const topPct = total > 1 ? (1 - i / (total - 1)) * 100 : 50;
                   const active = i === tgtIdx;
-                  const size = active ? 7 : 5;
+                  const size = active ? 8 : 5;
                   return (
-                    <div key={i}
-                      className={`absolute left-1/2 rounded-full transition-all duration-500 ${
-                        active ? 'bg-white' : i === curIdx ? 'bg-white/40' : 'bg-nexdev-border'
-                      }`}
-                      style={{
-                        top: `${topPct}%`,
-                        width: size, height: size,
-                        marginTop: -size / 2, marginLeft: -size / 2,
-                        boxShadow: active ? '0 0 8px rgb(var(--nexdev-accent-rgb) / 0.6)' : 'none',
+                    <Box
+                      key={i}
+                      sx={{
+                        position: 'absolute', left: '50%', borderRadius: '50%',
+                        transition: 'all .45s cubic-bezier(.22,1,.36,1)',
+                        top: `${total > 1 ? (1 - i / (total - 1)) * 100 : 50}%`,
+                        width: size, height: size, mt: `${-size / 2}px`, ml: `${-size / 2}px`,
+                        bgcolor: active ? accent : i === curIdx ? alpha(accent, 0.45) : SURFACE.border,
+                        boxShadow: active ? `0 0 10px ${alpha(accent, 0.7)}` : 'none',
                       }}
                     />
                   );
                 })}
 
-                {/* travelling car */}
-                <motion.div
-                  className="absolute left-1/2"
-                  style={{ marginLeft: -7, marginTop: -11 }}
-                  initial={false}
-                  animate={{ top: `${carTopPct}%` }}
-                  transition={{ duration: 0.8, ease: EASE }}
+                {/* car */}
+                <Box
+                  sx={{
+                    position: 'absolute', left: '50%', ml: '-9px', mt: '-13px',
+                    top: `${carTopPct}%`, transition: 'top .8s cubic-bezier(.22,1,.36,1)',
+                  }}
                 >
-                  <div className="nexdev-tile w-[14px] h-[22px] rounded-[5px]">
-                    <div className="flex gap-[3px]">
-                      <span className="w-px h-[10px] rounded-full bg-black/30" />
-                      <span className="w-px h-[10px] rounded-full bg-black/30" />
-                    </div>
-                  </div>
-                  {moving && (
-                    <div className="nexdev-blink absolute -inset-[3px] rounded-[7px] border border-white/40" />
-                  )}
-                </motion.div>
-              </div>
+                  <Box
+                    sx={{
+                      width: 18, height: 26, borderRadius: '4px', display: 'flex',
+                      alignItems: 'center', justifyContent: 'center', gap: '3px',
+                      background: `linear-gradient(150deg, ${theme.palette.primary.light} 0%, ${accent} 55%, ${theme.palette.primary.dark} 100%)`,
+                      boxShadow: `inset 0 1px 0 ${alpha('#fff', 0.4)}, 0 4px 16px ${alpha(accent, 0.45)}`,
+                    }}
+                  >
+                    <Box sx={{ width: '1px', height: 11, borderRadius: 1, bgcolor: alpha('#000', 0.35) }} />
+                    <Box sx={{ width: '1px', height: 11, borderRadius: 1, bgcolor: alpha('#000', 0.35) }} />
+                  </Box>
+                </Box>
+              </Box>
 
-              {/* direction arrow slot (fixed height so the track never jumps) */}
-              <div className="h-[18px] mt-2.5 flex items-center justify-center">
-                {moving && selected !== null && (
-                  <div className="nexdev-fade-in nexdev-blink text-white text-[10px]">
-                    {tgtIdx > curIdx ? <FaArrowUp /> : <FaArrowDown />}
-                  </div>
-                )}
-              </div>
-            </div>
+              <Box sx={{ height: 20, mt: 1.5, display: 'flex', alignItems: 'center' }}>
+                <Fade in={moving && selected !== null}>
+                  <Box sx={{ color: accent, display: 'flex' }}>
+                    {goingUp ? <ArrowUp size={15} strokeWidth={1.75} /> : <ArrowDown size={15} strokeWidth={1.75} />}
+                  </Box>
+                </Fade>
+              </Box>
+            </Box>
 
-            {/* ═══ RIGHT COLUMN ═══ */}
-            <div className="flex-1 flex flex-col min-w-0">
+            {/* ── Right column ── */}
+            <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+              {/* header */}
+              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', height: 68, px: 2, bgcolor: SURFACE.chrome, borderBottom: `1px solid ${SURFACE.line}`, flexShrink: 0 }}>
+                <Avatar
+                  variant="rounded"
+                  sx={{
+                    width: 38, height: 38, border: 'none', color: theme.palette.primary.contrastText,
+                    background: `linear-gradient(140deg, ${theme.palette.primary.light}, ${accent})`,
+                    boxShadow: `0 4px 16px ${alpha(accent, 0.35)}`,
+                  }}
+                >
+                  <ArrowUpDown size={21} strokeWidth={1.75} />
+                </Avatar>
 
-              {/* header (chrome band) */}
-              <div className="flex items-center justify-between gap-3 h-[56px] px-4 border-b border-nexdev-line bg-nexdev-dark flex-shrink-0">
-                <div className="min-w-0">
-                  <div className="text-[14px] font-semibold text-white leading-tight truncate">{data.name}</div>
-                  <div className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-nexdev-muted leading-none">
-                    <span
-                      className="h-[5px] w-[5px] rounded-full flex-shrink-0 bg-white"
-                      style={{ boxShadow: '0 0 6px rgb(var(--nexdev-accent-rgb) / 0.5)' }}
-                    />
+                <Box sx={{ minWidth: 0, flex: 1 }}>
+                  <Typography variant="h6" noWrap sx={{ lineHeight: 1.25 }}>{data.name}</Typography>
+                  <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
                     {total} {total === 1 ? t('elevator.floor_singular') : t('elevator.floor_plural')}
-                  </div>
-                </div>
-                <div onClick={close} className="nexdev-icon-btn flex-shrink-0" title={t('elevator.close')}>
-                  <FaXmark className="text-[14px]" />
-                </div>
-              </div>
+                  </Typography>
+                </Box>
 
-              {/* status strip (recessed chrome inset on the body) */}
-              <div className="mx-3 mt-3 h-10 px-3 rounded-[8px] bg-nexdev-dark border border-nexdev-line flex items-center justify-between gap-3 flex-shrink-0">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className={`w-[6px] h-[6px] rounded-full flex-shrink-0 ${moving ? 'bg-white nexdev-blink' : 'bg-white/40'}`} />
-                  <span className="text-[12px] font-medium text-nexdev-muted truncate">{moving ? t('elevator.in_transit') : t('elevator.current_floor')}</span>
-                </div>
-                <span className="text-[12px] font-semibold text-white tabular-nums truncate">{floors[curIdx]?.label ?? '—'}</span>
-              </div>
+                <Tooltip title={t('elevator.close')}>
+                  <IconButton size="small" onClick={close} aria-label={t('elevator.close')}><X size={19} strokeWidth={1.75} /></IconButton>
+                </Tooltip>
+              </Stack>
 
-              {/* floor list (raised cards on the body) */}
-              <motion.div
-                variants={tabSwap} initial="hidden" animate="show"
-                className="flex-1 overflow-y-auto p-3 flex flex-col gap-1.5 max-h-[380px]"
-              >
+              {/* status */}
+              <Box sx={{ px: 2, pt: 1.75, pb: 0.5, flexShrink: 0 }}>
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', px: 1.5, py: 1, borderRadius: '5px', bgcolor: SURFACE.well, border: `1px solid ${SURFACE.line}` }}>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
+                    <Box component={Crosshair} size={13} strokeWidth={1.75} sx={{ color: moving ? accent : 'text.secondary' }} />
+                    <Typography variant="overline" color="text.secondary" noWrap>
+                      {moving ? t('elevator.in_transit') : t('elevator.current_floor')}
+                    </Typography>
+                  </Stack>
+                  <Typography variant="subtitle2" noWrap sx={{ color: accent }}>
+                    {floors[curIdx]?.label ?? '—'}
+                  </Typography>
+                </Stack>
+                <Fade in={moving}>
+                  <LinearProgress sx={{ mt: 1, opacity: moving ? 1 : 0 }} />
+                </Fade>
+              </Box>
+
+              {/* floors */}
+              <List sx={{ flex: 1, overflowY: 'auto', maxHeight: 404, px: 1.5, pt: 1, pb: 2 }} dense>
                 {floors.map((floor, i) => {
                   const cur = floor.current;
                   const sel = selected === floor.id;
                   const off = floor.locked || cur || moving;
 
                   return (
-                    <button
-                      key={floor.id} disabled={off}
+                    <ListItemButton
+                      key={floor.id}
+                      disabled={off}
+                      selected={cur || sel}
                       onClick={() => pick(floor)}
-                      className={`group w-full text-left flex items-center gap-3 px-3 py-2 min-h-[52px] rounded-[8px] border transition-colors ${
-                        sel ? 'bg-nexdev-line border-white/40'
-                        : cur ? 'bg-nexdev-line border-nexdev-border'
-                        : 'bg-nexdev-surface border-nexdev-border'
-                      } ${!off ? 'hover:bg-nexdev-line cursor-pointer' : ''} ${floor.locked ? 'opacity-45' : ''}`}
-                      style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.03)' }}
+                      sx={{
+                        mb: 0.75, py: 1, px: 1.25, bgcolor: SURFACE.card, borderColor: SURFACE.border,
+                        // The current floor is disabled so it can't be picked, but it is the
+                        // highlighted row — only a locked floor should read as dimmed.
+                        '&.Mui-disabled': { opacity: floor.locked ? 0.42 : 1 },
+                      }}
                     >
-                      {/* number tile (dark inset, accent when active) */}
-                      <div className={`w-9 h-9 rounded-[6px] flex-shrink-0 flex items-center justify-center ${
-                        cur || sel ? 'nexdev-tile' : 'bg-nexdev-bg border border-nexdev-border'
-                      }`}>
-                        <span className={`text-[13px] font-semibold tabular-nums ${cur || sel ? '' : 'text-nexdev-muted'}`}>{i + 1}</span>
-                      </div>
+                      <ListItemAvatar sx={{ minWidth: 46 }}>
+                        <Avatar
+                          variant="rounded"
+                          sx={{
+                            width: 36, height: 36,
+                            ...(cur || sel
+                              ? {
+                                  border: 'none', color: theme.palette.primary.contrastText,
+                                  background: `linear-gradient(140deg, ${theme.palette.primary.light}, ${accent})`,
+                                  boxShadow: `0 3px 12px ${alpha(accent, 0.3)}`,
+                                }
+                              : { bgcolor: SURFACE.well }),
+                          }}
+                        >
+                          {i + 1}
+                        </Avatar>
+                      </ListItemAvatar>
 
-                      {/* text */}
-                      <div className="flex-1 min-w-0">
-                        <div className={`text-[14px] font-medium truncate leading-tight ${cur || sel ? 'text-white' : 'text-nexdev-text'}`}>{floor.label}</div>
-                        <div className="text-[12px] text-nexdev-muted leading-tight mt-1">
-                          {cur ? t('elevator.you_are_here') : floor.locked ? t('elevator.restricted') : t('elevator.available')}
-                        </div>
-                      </div>
+                      <ListItemText
+                        primary={floor.label}
+                        secondary={cur ? t('elevator.you_are_here') : floor.locked ? t('elevator.restricted') : t('elevator.available')}
+                        slotProps={{ primary: { noWrap: true, sx: cur || sel ? { color: accent } : undefined } }}
+                      />
 
-                      {/* right slot */}
-                      <div className="flex-shrink-0 flex items-center justify-end min-w-[20px]">
+                      <Box sx={{ display: 'flex', alignItems: 'center', pl: 1 }}>
                         {floor.locked ? (
-                          <FaLock className="text-nexdev-muted text-[11px]" />
+                          <Box component={Lock} size={14} strokeWidth={1.75} sx={{ color: 'text.disabled' }} />
                         ) : cur ? (
-                          <span className="h-6 px-2 rounded-[6px] bg-nexdev-dark border border-nexdev-border inline-flex items-center gap-1.5">
-                            <span className="w-[5px] h-[5px] rounded-full bg-white" style={{ boxShadow: '0 0 6px rgb(var(--nexdev-accent-rgb) / 0.5)' }} />
-                            <span className="text-[11px] font-medium text-nexdev-text leading-none">{t('elevator.here')}</span>
-                          </span>
+                          <Chip label={t('elevator.here')} size="small" color="primary" />
                         ) : sel ? (
-                          <FaElevator className="nexdev-fade-in text-white text-[13px]" />
+                          <Box component={ArrowUpDown} size={15} strokeWidth={1.75} sx={{ color: accent }} />
                         ) : (
-                          <FaChevronRight className="text-[10px] text-nexdev-muted opacity-0 group-hover:opacity-100 transition-all group-hover:translate-x-0.5" />
+                          <Box component={ChevronRight} size={16} strokeWidth={1.75} sx={{ color: 'text.disabled' }} />
                         )}
-                      </div>
-                    </button>
+                      </Box>
+                    </ListItemButton>
                   );
                 })}
-              </motion.div>
-            </div>
-          </motion.div>
+              </List>
+            </Box>
+          </Paper>
+        </Zoom>
 
-          {/* ═══ TRANSIT OVERLAY ═══ */}
-          <AnimatePresence>
-            {moving && (
-              <motion.div
-                className="absolute inset-0 z-[55] flex items-center justify-center pointer-events-none"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1, transition: { duration: 0.28, ease: EASE, delay: 0.3 } }}
-                exit={{ opacity: 0, transition: { duration: 0.14, ease: 'easeIn' } }}
-              >
-                {/* fullscreen vignette — light center, darkened edges, no card */}
-                <div
-                  className="absolute inset-0"
-                  style={{
-                    background:
-                      'radial-gradient(ellipse 62% 52% at 50% 50%, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.4) 55%, rgba(0,0,0,0.72) 100%)',
-                  }}
-                />
-                <motion.div
-                  className="relative flex flex-col items-center"
-                  variants={panelIn} initial="hidden" animate="show"
-                  transition={{ delay: 0.4 }}
-                >
-                  <div className="nexdev-tile h-10 w-10 rounded-[10px]">
-                    <FaElevator className="text-[16px]" />
-                  </div>
-                  <div
-                    className="mt-3.5 text-[14px] font-semibold text-white"
-                    style={{ textShadow: '0 2px 12px rgba(0,0,0,0.8)' }}
-                  >
-                    {t('elevator.moving_to', floors.find(f => f.id === selected)?.label ?? '')}
-                  </div>
-                  <div className="mt-3 flex items-center gap-1.5">
-                    {[0, 1, 2].map(i => (
-                      <span key={i} className="nexdev-blink w-[5px] h-[5px] rounded-full bg-white"
-                        style={{ animationDelay: `${i * 0.2}s`, boxShadow: '0 1px 6px rgba(0,0,0,0.6)' }} />
-                    ))}
-                  </div>
-                </motion.div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.div>
-      )}
-    </AnimatePresence>
+        {/* ═══ TRANSIT ═══ */}
+        <Fade in={moving} style={{ transitionDelay: moving ? '260ms' : '0ms' }}>
+          <Box
+            sx={{
+              position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
+              alignItems: 'center', justifyContent: 'center', pointerEvents: 'none',
+              background: 'radial-gradient(ellipse 62% 52% at 50% 50%, rgba(0,0,0,.2) 0%, rgba(0,0,0,.55) 55%, rgba(0,0,0,.82) 100%)',
+            }}
+          >
+            <Box
+              sx={{
+                width: 58, height: 58, borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                color: theme.palette.primary.contrastText,
+                background: `linear-gradient(140deg, ${theme.palette.primary.light}, ${accent})`,
+                boxShadow: `0 10px 34px ${alpha(accent, 0.5)}`,
+              }}
+            >
+              <ArrowUpDown size={28} strokeWidth={1.75} />
+            </Box>
+
+            <Typography variant="h5" sx={{ mt: 2.5, textShadow: '0 2px 14px rgba(0,0,0,.85)' }}>
+              {t('elevator.moving_to', floors.find((f) => f.id === selected)?.label ?? '')}
+            </Typography>
+
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 1.25 }}>
+              {goingUp ? <Box component={ArrowUp} size={13} strokeWidth={1.75} sx={{ color: accent }} /> : <Box component={ArrowDown} size={13} strokeWidth={1.75} sx={{ color: accent }} />}
+              <Typography variant="overline" color="text.secondary" sx={{ fontFamily: FONT }}>
+                {floors[curIdx]?.label ?? ''}
+              </Typography>
+            </Stack>
+
+            <Box sx={{ width: 190, mt: 2.5 }}><LinearProgress /></Box>
+            <Divider flexItem sx={{ visibility: 'hidden' }} />
+          </Box>
+        </Fade>
+      </Box>
+    </Fade>
   );
 }

@@ -1,8 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import './index.css';
-import App from './App';
-import { isEnvBrowser } from './utils/misc';
+import '@/index.css';
+import App from '@/App';
+import { isEnvBrowser } from '@/utils/misc';
 
 // ── Resolution scaling ──────────────────────────────────────────────
 // The UI is designed on a 1080p-tall logical canvas; the whole root is

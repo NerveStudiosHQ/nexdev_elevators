@@ -1,16 +1,17 @@
-/* Inter, loaded from Google Fonts (no bundled font files). The @import must
-   stay above the Tailwind directives so it ends up first in the emitted CSS. */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap");
+/* ── Bundled face ────────────────────────────────────────────
+   Nexa Book is the entire type system (see theme.ts FONT).
+   Vite fingerprints it into build/assets; fxmanifest serves
+   *.ttf from there. `font-display: block` avoids a flash of
+   fallback text on a NUI that opens instantly.
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
-/* Accent driven by Config.Theme.AccentColor; white by default so the stock
-   look matches the nexdev_watermark black-and-white system exactly. */
-:root {
-  --nexdev-accent-rgb: 255 255 255;
-  --nexdev-accent-fg: 9 9 11;
+   It ships as ONE weight — the theme pins every fontWeight to
+   400 so the browser never synthesizes a fake bold.           */
+@font-face {
+  font-family: "Nexa Book";
+  src: url("../fonts/Nexa-Book.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
 }
 
 /* NUI page: transparent so the game world shows behind the overlay.
@@ -34,14 +35,15 @@ body,
 }
 
 body {
-  font-family: "Inter", system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
   user-select: none;
   -webkit-user-select: none;
-  color: #c1c2c5;
+  /* NOT `antialiased` — that thins glyphs, and Nexa Book is already a light
+     weight. Subpixel (the default) renders it noticeably heavier. Weight comes
+     from the inherited text stroke set in the theme, since the family ships
+     with only one weight and synthetic bold smears it. */
+  -webkit-font-smoothing: subpixel-antialiased;
+  text-rendering: optimizeLegibility;
 }
-
-p { margin: 0; }
 
 /* The #root qualifier is required: the `html, body, #root` transparent rule
    above is an ID selector and would otherwise outrank this class. */
@@ -50,190 +52,12 @@ p { margin: 0; }
   background: radial-gradient(ellipse 70% 55% at 50% 42%, #0e0e0e 0%, #000000 72%);
 }
 
-input,
-textarea,
-select {
-  background: transparent;
-  color: inherit;
-  font-family: inherit;
-}
-input::placeholder,
-textarea::placeholder {
-  color: rgb(var(--nexdev-accent-rgb) / 0.32);
-}
-input:focus,
-select:focus,
-textarea:focus {
-  outline: none;
-}
-
 /* Hide number-input spinners (used by the admin grade fields). */
 input[type="number"]::-webkit-inner-spin-button,
-input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-input[type="number"] { -moz-appearance: textfield; }
-
-::-webkit-scrollbar {
-  width: 4px;
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 2px;
-}
-
-/* ─── Motion (copied from nexdev_watermark — plain CSS keeps deps small) ─── */
-
-@keyframes nexBlink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.25; }
-}
-.nexdev-blink {
-  animation: nexBlink 1.4s ease-in-out infinite;
-}
-
-/* Panel enter animation. */
-@keyframes nexPanelIn {
-  from { opacity: 0; transform: scale(0.98) translateY(8px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
-}
-.nexdev-panel-in {
-  animation: nexPanelIn 0.18s ease-out;
-}
-
-@keyframes nexFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.nexdev-fade-in {
-  animation: nexFadeIn 0.14s ease-out;
-}
-
-/* Tab switch: outgoing content slides up and fades, incoming slides in from
-   below. The panel swaps content between the two phases (state-driven). */
-@keyframes nexTabIn {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.nexdev-tab-in {
-  animation: nexTabIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes nexTabOut {
-  from { opacity: 1; transform: translateY(0); }
-  to { opacity: 0; transform: translateY(-10px); }
-}
-.nexdev-tab-out {
-  animation: nexTabOut 0.14s ease-in forwards;
-}
-
-@layer components {
-  /* ─── Surfaces ─────────────────────────────────────────────
-     Watermark panel chrome: solid Mantine dark, no glass/blur
-     (FiveM CEF renders backdrop-filter as an opaque black box).
-     Layer stack, darkest to lightest:
-       inset #101113 → chrome #141517 → body #1a1b1e → card #25262b
-       → raised/active #2c2e33 → border #373a40 → accent (white). */
-  .nexdev-panel {
-    @apply rounded-[12px] border border-nexdev-line bg-nexdev-bg text-nexdev-text;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65),
-                inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  }
-
-  /* Paper: bordered raised surface holding a group of rows. */
-  .nexdev-card {
-    @apply rounded-[8px] border border-nexdev-border bg-nexdev-surface;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
-  }
-
-  /* Recessed strip/well: darker than the chrome, for tracks and gauges. */
-  .nexdev-inset {
-    background: #101113;
-    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55);
-  }
-
-  /* Accent gradient monogram tile (watermark badge tile spec). */
-  .nexdev-tile {
-    @apply flex items-center justify-center flex-shrink-0 text-accent-fg;
-    background: linear-gradient(135deg, rgb(var(--nexdev-accent-rgb)) 0%, rgb(var(--nexdev-accent-rgb) / 0.82) 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28),
-                inset 0 -8px 14px rgba(0, 0, 0, 0.22),
-                0 4px 14px rgb(var(--nexdev-accent-rgb) / 0.27);
-  }
-
-  /* Watermark badge card: layered dark gradient + accent-tinted shadow.
-     The top sheen is painted by ::before. */
-  .nexdev-badge {
-    position: relative;
-    overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: linear-gradient(160deg, rgba(22, 22, 27, 0.94) 0%, rgba(10, 10, 12, 0.96) 60%, rgba(14, 14, 17, 0.94) 100%);
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55),
-                0 4px 24px rgb(var(--nexdev-accent-rgb) / 0.19),
-                inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  }
-  .nexdev-badge::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 45%);
-    pointer-events: none;
-  }
-
-  /* ─── Buttons (Mantine variants from the watermark controls) ─── */
-
-  /* Filled button (accent — white by default). */
-  .nexdev-btn-primary {
-    @apply h-9 px-[18px] text-[14px] inline-flex items-center justify-center gap-2
-           bg-white text-accent-fg rounded-[8px] font-semibold cursor-pointer
-           whitespace-nowrap hover:bg-white/[0.85] transition-colors
-           disabled:opacity-40 disabled:pointer-events-none;
-  }
-
-  /* Default variant (dark surface + border). */
-  .nexdev-btn {
-    @apply h-9 px-[18px] text-[14px] inline-flex items-center justify-center gap-2
-           rounded-[8px] font-medium cursor-pointer whitespace-nowrap transition-colors
-           bg-nexdev-surface border border-nexdev-border text-nexdev-text
-           hover:bg-nexdev-line hover:text-white
-           disabled:opacity-40 disabled:pointer-events-none;
-  }
-
-  /* Subtle variant. */
-  .nexdev-btn-ghost {
-    @apply h-9 px-[18px] text-[14px] inline-flex items-center justify-center gap-2
-           rounded-[8px] font-medium cursor-pointer whitespace-nowrap transition-colors
-           text-nexdev-muted hover:bg-nexdev-surface hover:text-nexdev-text
-           disabled:opacity-40 disabled:pointer-events-none;
-  }
-
-  /* Default variant, red text — destructive actions. */
-  .nexdev-btn-danger {
-    @apply h-9 px-[18px] text-[14px] inline-flex items-center justify-center gap-2
-           rounded-[8px] font-medium cursor-pointer whitespace-nowrap transition-colors
-           bg-nexdev-surface border border-nexdev-border text-nexdev-danger
-           hover:bg-nexdev-line
-           disabled:opacity-40 disabled:pointer-events-none;
-  }
-
-  /* Small size modifier (watermark `small` prop). */
-  .nexdev-btn-sm {
-    @apply h-8 px-3.5 text-[13px];
-  }
-
-  /* Square icon button (watermark close-button spec). */
-  .nexdev-icon-btn {
-    @apply flex h-8 w-8 items-center justify-center rounded-[8px] text-nexdev-muted
-           cursor-pointer hover:bg-nexdev-surface hover:text-white transition-colors;
-  }
-
-  /* ─── Inputs (watermark TextField spec) ─── */
-  .nexdev-input {
-    @apply h-9 px-3 bg-nexdev-surface border border-nexdev-border rounded-[8px]
-           text-nexdev-text text-[14px] font-normal focus:border-white/40 transition-colors;
-  }
-  .nexdev-input-sm {
-    @apply h-8 text-[13px];
-  }
+input[type="number"] {
+  -moz-appearance: textfield;
 }
