@@ -37,11 +37,13 @@ body,
 body {
   user-select: none;
   -webkit-user-select: none;
-  /* NOT `antialiased` — that thins glyphs, and Nexa Book is already a light
-     weight. Subpixel (the default) renders it noticeably heavier. Weight comes
-     from the inherited text stroke set in the theme, since the family ships
-     with only one weight and synthetic bold smears it. */
-  -webkit-font-smoothing: subpixel-antialiased;
+  /* Grayscale AA, NOT subpixel: the NUI page is transparent, and Chrome cannot
+     resolve RGB subpixel antialiasing when compositing onto transparency — it
+     emits colour fringing on every glyph edge. Weight comes from the inherited
+     text stroke in the theme; paint-order keeps the fill on top of that stroke
+     so it reads as a thicker glyph rather than a doubled outline. */
+  -webkit-font-smoothing: antialiased;
+  paint-order: stroke fill;
   text-rendering: optimizeLegibility;
 }
 

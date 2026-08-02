@@ -29,9 +29,9 @@ export const FONT = '"Nexa Book", "Segoe UI", system-ui, sans-serif';
  * It is inherited, so setting it once on the root covers everything. Raise for
  * heavier text, drop to 0 to return to the raw face.
  */
-export const TEXT_STROKE = '0.5px';
+export const TEXT_STROKE = '0.3px';
 /** Small text needs proportionally less or it turns muddy. */
-export const TEXT_STROKE_SMALL = '0.35px';
+export const TEXT_STROKE_SMALL = '0.18px';
 
 // Surface stack, darkest → lightest.
 export const SURFACE = {
