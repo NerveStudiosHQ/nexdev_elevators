@@ -1,7 +1,17 @@
 Config = {}
 
----@type 'qbox'|'esx'|'qbcore'|'ox'
-Config.Framework = "qbox"
+-- ═══════════════════════════════════════════════════════════
+-- FRAMEWORK
+-- 'auto' detects the running core automatically — qbx_core → qbox,
+-- ox_core → ox, es_extended → esx, qb-core → qbcore (qbx_core wins over the
+-- qb-core compatibility shim). The detected name is printed to the server
+-- console on start.
+--
+-- Set it explicitly if you run more than one core, or if your framework starts
+-- AFTER this resource (detection only sees resources that are already up).
+-- ═══════════════════════════════════════════════════════════
+---@type 'auto'|'qbox'|'esx'|'qbcore'|'ox'
+Config.Framework = "auto"
 
 -- ═══════════════════════════════════════════════════════════
 -- UI THEME
