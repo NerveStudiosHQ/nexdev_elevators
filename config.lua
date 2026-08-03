@@ -78,8 +78,28 @@ Config.Icons = {
 }
 
 -- ═══════════════════════════════════════════════════════════
--- TEXTUI POSITION
+-- NOTIFICATIONS
+-- 'auto' uses your framework's own notification where it has one (ESX, QBCore)
+--        and ox_lib everywhere else (QBox, ox_core, standalone).
+-- 'ox'   always uses ox_lib, whatever framework is running — pick this if you
+--        want one consistent notification style across your server.
+-- ═══════════════════════════════════════════════════════════
+---@type 'auto'|'ox'
+Config.Notify = 'auto'
+
+-- ═══════════════════════════════════════════════════════════
+-- TEXTUI
 -- Where the keypress prompt ("[E] - Open Elevator") sits on screen.
+--
+-- provider — which prompt to draw:
+--     'nui'  this resource's own prompt. Private to this resource, so no other
+--            script can wipe it, and it honors every setting below.
+--     'ox'   ox_lib's lib.showTextUI, so the prompt matches the rest of your
+--            server. Note it is a single shared prompt: any other resource
+--            calling lib.hideTextUI will take ours down with it. ox_lib has
+--            four anchors, so `position` is mapped to the nearest one (the top
+--            and bottom rows keep their row, the middle row keeps its side)
+--            and the pixel offsets below are ignored.
 --
 -- position — one of the nine screen anchors:
 --     'top-left'      'top-center'      'top-right'
@@ -91,7 +111,9 @@ Config.Icons = {
 --   Pixels are measured on a 1080p canvas and scale with the player's
 --   resolution, so one value looks identical at 720p, 1440p and 4K.
 -- ═══════════════════════════════════════════════════════════
+---@type { provider: 'nui'|'ox', position: string, offsetX: number, offsetY: number }
 Config.TextUI = {
+    provider = 'nui',
     position = 'center-right',
     offsetX  = 0,
     offsetY  = 0,

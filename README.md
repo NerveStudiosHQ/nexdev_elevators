@@ -44,7 +44,20 @@ All settings are in `config.lua`:
 | `Config.FadeDuration` | `800` | Screen fade duration in ms |
 | `Config.FreezeOnTransit` | `true` | Freeze player during teleport |
 | `Config.Locale` | `'en'` | Language file from `locales/` |
-| `Config.TextUI` | `bottom-center` | Where the keypress prompt renders |
+| `Config.Notify` | `'auto'` | `'auto'` uses your framework's notifications, `'ox'` forces ox_lib |
+| `Config.TextUI.provider` | `'nui'` | `'nui'` for the built-in prompt, `'ox'` for ox_lib's |
+| `Config.TextUI.position` | `'center-right'` | Where the keypress prompt renders |
+
+### Notifications & Prompts
+
+Both can follow whatever the rest of your server already uses.
+
+`Config.Notify` is `'auto'` by default, which sends notifications through your framework's own system on ESX and QBCore, and through ox_lib on QBox, ox_core and standalone. Set it to `'ox'` to use ox_lib everywhere regardless of framework.
+
+`Config.TextUI.provider` picks which keypress prompt appears:
+
+- `'nui'` — the built-in prompt. Nothing else on your server can hide it, and it supports all nine screen anchors plus pixel offsets.
+- `'ox'` — ox_lib's prompt, so it matches your other resources. It is a single prompt shared server-wide, so another resource calling `lib.hideTextUI` will also close this one. ox_lib has four anchors, so `position` maps to the nearest (top and bottom rows keep their row, the middle row keeps its side) and `offsetX`/`offsetY` are ignored.
 
 ### Theme
 
