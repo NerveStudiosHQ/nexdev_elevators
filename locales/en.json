@@ -41,7 +41,6 @@
       "subtitle": "Admin Control",
       "close": "Close (Esc)",
       "back": "Back (Esc)",
-      "elevators": "Elevators",
       "empty_list": "No elevators yet.",
       "empty_list_hint": "Create one to get started.",
       "floor_singular": "floor",

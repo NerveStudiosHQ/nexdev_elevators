@@ -175,12 +175,9 @@ export default function AdminPanel() {
                 bgcolor: SURFACE.chrome, borderRight: `1px solid ${SURFACE.line}`,
               }}
             >
-              <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', px: 2, pt: 2.5, pb: 1.25 }}>
-                <Typography variant="overline" color="text.secondary">{t('admin.elevators')}</Typography>
-                <Chip label={elevators.length} size="small" variant="outlined" />
-              </Stack>
-
-              <List sx={{ flex: 1, overflowY: 'auto', px: 1.25, pb: 1, minHeight: 0 }} dense>
+              {/* No header above this list: the top inset matches the content
+                  pane's py so the first elevator lines up with the title beside it. */}
+              <List sx={{ flex: 1, overflowY: 'auto', px: 1.25, pt: 2.5, pb: 1, minHeight: 0 }} dense>
                 {elevators.length === 0 && (
                   <Stack spacing={0.5} sx={{ alignItems: 'center', py: 5, px: 2, textAlign: 'center' }}>
                     <Typography variant="body2" color="text.secondary">{t('admin.empty_list')}</Typography>

@@ -41,7 +41,6 @@
       "subtitle": "Control de administrador",
       "close": "Cerrar (Esc)",
       "back": "Volver (Esc)",
-      "elevators": "Ascensores",
       "empty_list": "Aún no hay ascensores.",
       "empty_list_hint": "Crea uno para empezar.",
       "floor_singular": "piso",
