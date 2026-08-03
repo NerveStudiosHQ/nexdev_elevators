@@ -5,6 +5,12 @@ local isTransitioning = false
 local elevatorOpen = false
 local adminOpen = false
 
+-- Set once the player has used the prompt to open the menu. It keeps the
+-- prompt down for the rest of the visit -- closing the menu while still stood
+-- on the spot must not bring it back. Cleared on zone exit, so walking away
+-- and returning offers it again.
+local promptConsumed = false
+
 -- Dynamic elevator data (synced from server)
 local Elevators = {}
 -- Active zone references for cleanup
@@ -27,6 +33,17 @@ function DestroyAllZones()
     Bridge.HideTextUI()
 end
 
+--- Raise the interact prompt, unless something is already on screen that it
+--- would sit behind. A server sync rebuilds every zone, which re-fires onEnter
+--- for whichever one the player is stood in -- this is what stops that from
+--- painting a prompt over an open menu or a teleport fade.
+local function ShowPrompt(elevatorName)
+    if promptConsumed or elevatorOpen or adminOpen or isTransitioning then return end
+    Bridge.ShowTextUI(L('prompt.open_elevator', elevatorName), {
+        icon = Config.Icons.elevator,
+    })
+end
+
 function CreateAllZones()
     DestroyAllZones()
 
@@ -43,14 +60,13 @@ function CreateAllZones()
                     inZone = true
                     currentElevator = elevatorIndex
                     currentFloorIndex = floorIndex
-                    Bridge.ShowTextUI(L('prompt.open_elevator', elevator.name), {
-                        icon = Config.Icons.elevator,
-                    })
+                    ShowPrompt(elevator.name)
                 end,
                 onExit = function()
                     inZone = false
                     currentElevator = nil
                     currentFloorIndex = nil
+                    promptConsumed = false
                     Bridge.HideTextUI()
                 end,
             })
@@ -142,6 +158,11 @@ function OpenElevator()
 
     PlaySound('enter')
     elevatorOpen = true
+    -- The prompt has done its job; drop it behind the menu and keep it down
+    -- until the player leaves the zone. Placed after the job checks above so a
+    -- refused open leaves the prompt up to try again.
+    promptConsumed = true
+    Bridge.HideTextUI()
     SetNuiFocus(true, true)
     SendNUIMessage({ action = 'openElevator', data = data })
 end
