@@ -234,6 +234,8 @@ export function buildTheme(accent: string): Theme {
           root: { fontFamily: FONT, borderRadius: 4, fontWeight: 400 },
           sizeSmall: { height: 24, fontSize: '0.73rem' },
           label: { paddingInline: 10 },
+          icon: { marginLeft: 9, marginRight: -3, color: 'inherit', opacity: 0.7 },
+          deleteIcon: { marginRight: 6 },
           outlined: { borderColor: SURFACE.border, backgroundColor: alpha('#000', 0.25) },
           filledPrimary: { color: contrastText, fontFamily: FONT },
         },
@@ -299,12 +301,15 @@ export function buildTheme(accent: string): Theme {
             fontSize: '0.86rem',
             color: theme.palette.text.secondary,
             '&.Mui-focused': { color: main },
+            '&.MuiInputLabel-outlined.MuiInputLabel-sizeSmall:not(.MuiInputLabel-shrink)': {
+              transform: 'translate(14px, 10px) scale(1)',
+            },
           },
         },
       },
 
       MuiFormHelperText: {
-        styleOverrides: { root: { fontFamily: FONT, fontSize: '0.74rem', marginLeft: 2, marginTop: 5 } },
+        styleOverrides: { root: { fontFamily: FONT, fontSize: '0.74rem', marginLeft: 14, marginRight: 0, marginTop: 5 } },
       },
 
       MuiTooltip: {

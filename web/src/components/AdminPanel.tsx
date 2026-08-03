@@ -331,7 +331,9 @@ export default function AdminPanel() {
                                   </Stack>
 
                                   <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', mt: 1.25, ml: 0.5 }}>
-                                    <Box component={Navigation} size={11} strokeWidth={1.75} sx={{ color: 'text.disabled', flexShrink: 0 }} />
+                                    <Box sx={{ width: 14, height: 17, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'text.disabled' }}>
+                                      <Navigation size={12} strokeWidth={1.75} />
+                                    </Box>
                                     <Typography variant="caption" color="text.secondary">{fmt(fl.coords, fl.heading)}</Typography>
                                   </Stack>
 
@@ -399,7 +401,7 @@ export default function AdminPanel() {
                           {el.floors.map((f, i) => (
                             <Paper key={i} variant="outlined" sx={{ px: 2, py: 1.5, bgcolor: SURFACE.raised, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.04)' }}>
                               <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-                                <Avatar variant="rounded" sx={{ width: 34, height: 34, bgcolor: SURFACE.card }}>{i + 1}</Avatar>
+                                <Avatar variant="rounded" sx={{ width: 40, height: 40, bgcolor: SURFACE.card }}>{i + 1}</Avatar>
                                 <Box sx={{ flex: 1, minWidth: 0 }}>
                                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                                     <Typography variant="subtitle2" noWrap>{f.label}</Typography>
@@ -408,7 +410,9 @@ export default function AdminPanel() {
                                     )}
                                   </Stack>
                                   <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', mt: 0.25 }}>
-                                    <Box component={Navigation} size={11} strokeWidth={1.75} sx={{ color: 'text.disabled', flexShrink: 0 }} />
+                                    <Box sx={{ width: 14, height: 17, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'text.disabled' }}>
+                                      <Navigation size={12} strokeWidth={1.75} />
+                                    </Box>
                                     <Typography variant="caption" color="text.secondary">{fmt(f.coords, f.heading)}</Typography>
                                   </Stack>
                                 </Box>
