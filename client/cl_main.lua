@@ -11,6 +11,12 @@ local adminOpen = false
 -- and returning offers it again.
 local promptConsumed = false
 
+-- True while an admin is out walking to a spot for "Add Position". That flow
+-- owns the screen's prompt for its whole duration, so the zone handlers below
+-- must not show or hide anything while it runs -- you place floors by standing
+-- on top of other floors, so their enter/exit fire constantly during it.
+local isGrabbing = false
+
 -- Dynamic elevator data (synced from server)
 local Elevators = {}
 -- Active zone references for cleanup
@@ -30,16 +36,24 @@ function DestroyAllZones()
     inZone = false
     currentElevator = nil
     currentFloorIndex = nil
-    Bridge.HideTextUI()
+    -- A sync rebuilds every zone, and an admin saving a floor triggers one
+    -- mid-placement -- don't let that wipe the placement prompt.
+    if not isGrabbing then Bridge.HideTextUI() end
 end
 
---- Raise the interact prompt, unless something is already on screen that it
---- would sit behind. A server sync rebuilds every zone, which re-fires onEnter
---- for whichever one the player is stood in -- this is what stops that from
---- painting a prompt over an open menu or a teleport fade.
-local function ShowPrompt(elevatorName)
-    if promptConsumed or elevatorOpen or adminOpen or isTransitioning then return end
-    Bridge.ShowTextUI(L('prompt.open_elevator', elevatorName), {
+--- Raise the interact prompt for the floor the player is stood on, unless
+--- something else already owns the screen. A server sync rebuilds every zone,
+--- which re-fires onEnter for whichever one the player is in -- this is what
+--- stops that from painting a prompt over an open menu, a teleport fade, or an
+--- admin's "Add Position" prompt.
+local function ShowPrompt()
+    if promptConsumed or elevatorOpen or adminOpen or isGrabbing or isTransitioning then return end
+    if not inZone or not currentElevator then return end
+
+    local elevator = Elevators[currentElevator]
+    if not elevator then return end
+
+    Bridge.ShowTextUI(L('prompt.open_elevator', elevator.name), {
         icon = Config.Icons.elevator,
     })
 end
@@ -60,7 +74,7 @@ function CreateAllZones()
                     inZone = true
                     currentElevator = elevatorIndex
                     currentFloorIndex = floorIndex
-                    ShowPrompt(elevator.name)
+                    ShowPrompt()
                 end,
                 onExit = function()
                     -- Only the floor we are actually stood on may clear the
@@ -72,7 +86,9 @@ function CreateAllZones()
                     currentElevator = nil
                     currentFloorIndex = nil
                     promptConsumed = false
-                    Bridge.HideTextUI()
+                    -- Walking out of a floor must not take down the placement
+                    -- prompt an admin is currently working with.
+                    if not isGrabbing then Bridge.HideTextUI() end
                 end,
             })
             activeZones[#activeZones + 1] = zone
@@ -176,12 +192,13 @@ end
 -- ADMIN (triggered from server-side command)
 -- ═══════════════════════════════════════════════════════════
 
-local isGrabbing = false
-
 -- Server sends admin data after validating permission
 RegisterNetEvent('nexdev_elevators:client:adminData', function(data)
     if elevatorOpen then return end
     adminOpen = true
+    -- Opening this while stood on a floor would otherwise leave the interact
+    -- prompt sitting behind the panel. CloseAdmin puts it back.
+    Bridge.HideTextUI()
     SetNuiFocus(true, true)
     SendNUIMessage({ action = 'openAdmin', data = {
         elevators = data,
@@ -412,7 +429,7 @@ RegisterNetEvent('nexdev_elevators:client:teleport', function(elevatorId, floorI
     currentElevator = elevatorId
     currentFloorIndex = floorId
     promptConsumed = false
-    ShowPrompt(elevator.name)
+    ShowPrompt()
 end)
 
 RegisterNetEvent('nexdev_elevators:client:denied', function(reason)
@@ -437,6 +454,8 @@ function CloseAdmin()
     adminOpen = false
     SetNuiFocus(false, false)
     SendNUIMessage({ action = 'closeAdmin', data = {} })
+    -- Hand the screen back to the floor the admin is stood on, if any.
+    ShowPrompt()
 end
 
 function PlaySound(soundType)
