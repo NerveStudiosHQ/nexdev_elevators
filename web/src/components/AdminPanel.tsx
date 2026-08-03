@@ -144,7 +144,7 @@ export default function AdminPanel() {
         >
           {/* ═══ HEADER ═══ */}
           <AppBar position="static">
-            <Toolbar sx={{ gap: 1.5 }}>
+            <Toolbar sx={{ gap: 1.75, minHeight: 68, '@media (min-width:600px)': { minHeight: 68 } }}>
               <Avatar
                 variant="rounded"
                 sx={{
@@ -155,9 +155,12 @@ export default function AdminPanel() {
               >
                 <ArrowUpDown size={20} strokeWidth={1.75} />
               </Avatar>
-              <Typography variant="h6">{t('admin.title')}</Typography>
-              <Chip label={t('admin.subtitle')} size="small" variant="outlined" />
-              <Box sx={{ flex: 1 }} />
+              <Box sx={{ minWidth: 0, flex: 1 }}>
+                <Typography variant="h6" noWrap sx={{ lineHeight: 1.25 }}>{t('admin.title')}</Typography>
+                <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block', mt: 0.25 }}>
+                  {t('admin.subtitle')}
+                </Typography>
+              </Box>
               <Tooltip title={t('admin.close')}>
                 <IconButton size="small" onClick={close} aria-label={t('admin.close')}><X size={19} strokeWidth={1.75} /></IconButton>
               </Tooltip>
@@ -172,7 +175,7 @@ export default function AdminPanel() {
                 bgcolor: SURFACE.chrome, borderRight: `1px solid ${SURFACE.line}`,
               }}
             >
-              <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', px: 2, pt: 2, pb: 1 }}>
+              <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', px: 2, pt: 2.5, pb: 1.25 }}>
                 <Typography variant="overline" color="text.secondary">{t('admin.elevators')}</Typography>
                 <Chip label={elevators.length} size="small" variant="outlined" />
               </Stack>
@@ -223,7 +226,7 @@ export default function AdminPanel() {
                 })}
               </List>
 
-              <Box sx={{ p: 1.5, borderTop: `1px solid ${SURFACE.line}` }}>
+              <Box sx={{ height: 68, flexShrink: 0, display: 'flex', alignItems: 'center', px: 1.5, borderTop: `1px solid ${SURFACE.line}` }}>
                 <Button fullWidth variant="contained" startIcon={<Plus size={15} strokeWidth={1.75} />} onClick={startCreate}>
                   {t('admin.new_elevator')}
                 </Button>
@@ -294,7 +297,7 @@ export default function AdminPanel() {
                           {formFloors.length === 0 ? (
                             <Paper
                               variant="outlined"
-                              sx={{ py: 5, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, bgcolor: SURFACE.paper, borderStyle: 'dashed' }}
+                              sx={{ py: 5, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, bgcolor: SURFACE.raised, borderStyle: 'dashed' }}
                             >
                               <Avatar variant="rounded" sx={{ width: 42, height: 42, bgcolor: SURFACE.card }}>
                                 <Crosshair size={20} strokeWidth={1.75} />
@@ -305,21 +308,21 @@ export default function AdminPanel() {
                           ) : (
                             <Stack spacing={1.25}>
                               {formFloors.map((fl, i) => (
-                                <Paper key={i} variant="outlined" sx={{ p: 1.5, bgcolor: SURFACE.paper }}>
+                                <Paper key={i} variant="outlined" sx={{ p: 1.75, bgcolor: SURFACE.raised, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.04)' }}>
                                   <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-                                    <Avatar variant="rounded" sx={{ width: 34, height: 34, bgcolor: SURFACE.card }}>{i + 1}</Avatar>
+                                    <Avatar variant="rounded" sx={{ width: 40, height: 40, bgcolor: SURFACE.card }}>{i + 1}</Avatar>
                                     <TextField
                                       fullWidth size="small" placeholder={t('admin.floor_name_placeholder')}
                                       value={fl.label} onChange={(e) => updFloor(i, { label: e.target.value })}
                                     />
                                     <Tooltip title={t('admin.teleport_here')}>
-                                      <IconButton size="small" onClick={() => tp(fl.coords, fl.heading)} aria-label={t('admin.teleport_here')} sx={{ border: `1px solid ${SURFACE.border}` }}>
+                                      <IconButton onClick={() => tp(fl.coords, fl.heading)} aria-label={t('admin.teleport_here')} sx={{ width: 40, height: 40, flexShrink: 0, border: `1px solid ${SURFACE.border}` }}>
                                         <Navigation size={16} strokeWidth={1.75} />
                                       </IconButton>
                                     </Tooltip>
                                     <Tooltip title={t('admin.remove_floor')}>
                                       <IconButton
-                                        size="small" aria-label={t('admin.remove_floor')} sx={{ border: `1px solid ${SURFACE.border}`, '&:hover': { color: 'error.main' } }}
+                                        aria-label={t('admin.remove_floor')} sx={{ width: 40, height: 40, flexShrink: 0, border: `1px solid ${SURFACE.border}`, '&:hover': { color: 'error.main' } }}
                                         onClick={() => setFormFloors((p) => p.filter((_, j) => j !== i))}
                                       >
                                         <X size={16} strokeWidth={1.75} />
@@ -357,7 +360,7 @@ export default function AdminPanel() {
                         </Stack>
                       </Box>
 
-                      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between', px: 3, py: 1.75, bgcolor: SURFACE.chrome, borderTop: `1px solid ${SURFACE.line}`, flexShrink: 0 }}>
+                      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between', height: 68, px: 3, bgcolor: SURFACE.chrome, borderTop: `1px solid ${SURFACE.line}`, flexShrink: 0 }}>
                         <Button onClick={() => { setMode('view'); reset(); }}>{t('admin.cancel')}</Button>
                         <Button variant="contained" disabled={!canSave} onClick={save}>
                           {mode === 'create' ? t('admin.create_title') : t('admin.save_changes')}
@@ -394,7 +397,7 @@ export default function AdminPanel() {
 
                         <Stack spacing={1}>
                           {el.floors.map((f, i) => (
-                            <Paper key={i} variant="outlined" sx={{ px: 1.75, py: 1.25, bgcolor: SURFACE.paper }}>
+                            <Paper key={i} variant="outlined" sx={{ px: 2, py: 1.5, bgcolor: SURFACE.raised, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.04)' }}>
                               <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
                                 <Avatar variant="rounded" sx={{ width: 34, height: 34, bgcolor: SURFACE.card }}>{i + 1}</Avatar>
                                 <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -420,7 +423,7 @@ export default function AdminPanel() {
                         </Stack>
                       </Box>
 
-                      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between', px: 3, py: 1.75, bgcolor: SURFACE.chrome, borderTop: `1px solid ${SURFACE.line}`, flexShrink: 0 }}>
+                      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between', height: 68, px: 3, bgcolor: SURFACE.chrome, borderTop: `1px solid ${SURFACE.line}`, flexShrink: 0 }}>
                         <Button color="error" onClick={() => setConfirmDel(true)}>
                           {t('admin.delete')}
                         </Button>
@@ -484,7 +487,7 @@ export default function AdminPanel() {
 /** Typographic stat tile — label over value, no icon. */
 function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <Paper variant="outlined" sx={{ flex: 1, minWidth: 0, px: 2, py: 1.5, bgcolor: SURFACE.paper }}>
+    <Paper variant="outlined" sx={{ flex: 1, minWidth: 0, px: 2, py: 1.5, bgcolor: SURFACE.raised, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.04)' }}>
       <Typography variant="overline" color="text.secondary" sx={{ display: 'block' }}>{label}</Typography>
       <Typography variant="h5" noWrap sx={{ textTransform: 'capitalize', mt: 0.25 }}>{value}</Typography>
     </Paper>

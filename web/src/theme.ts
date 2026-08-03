@@ -281,13 +281,14 @@ export function buildTheme(accent: string): Theme {
           root: {
             borderRadius: 5,
             backgroundColor: SURFACE.card,
+            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.045), inset 0 -1px 0 rgba(0,0,0,0.35)',
             fontFamily: FONT,
             fontSize: '0.86rem',
             '& .MuiOutlinedInput-notchedOutline': { borderColor: SURFACE.border },
             '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: alpha(main, 0.4) },
             '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderWidth: 1, borderColor: main },
           },
-          input: { paddingBlock: 11.5 },
+          input: { paddingBlock: 0, height: 40, boxSizing: 'border-box' },
         },
       },
 
