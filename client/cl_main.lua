@@ -63,6 +63,11 @@ function CreateAllZones()
                     ShowPrompt(elevator.name)
                 end,
                 onExit = function()
+                    -- Only the floor we are actually stood on may clear the
+                    -- state. Riding the elevator fires this for the floor we
+                    -- left, and that can land after we have already adopted
+                    -- the one we arrived at -- without this it would wipe it.
+                    if currentElevator ~= elevatorIndex or currentFloorIndex ~= floorIndex then return end
                     inZone = false
                     currentElevator = nil
                     currentFloorIndex = nil
@@ -397,6 +402,17 @@ RegisterNetEvent('nexdev_elevators:client:teleport', function(elevatorId, floorI
     while not IsScreenFadedIn() do Wait(10) end
 
     isTransitioning = false
+
+    -- Arriving counts as walking up to the new floor. The destination zone's
+    -- onEnter already fired mid-teleport and bailed because a transition was
+    -- running, and ox_lib will not fire it again while we are stood inside it
+    -- -- so adopt the floor here. Without this the pad we land on has no
+    -- prompt and ignores the interact key until we step out and back in.
+    inZone = true
+    currentElevator = elevatorId
+    currentFloorIndex = floorId
+    promptConsumed = false
+    ShowPrompt(elevator.name)
 end)
 
 RegisterNetEvent('nexdev_elevators:client:denied', function(reason)
