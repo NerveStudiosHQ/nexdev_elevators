@@ -27,7 +27,7 @@ A fully-featured elevator system for FiveM with a modern NUI interface, in-game 
    Config.Framework = "auto" -- "auto", "qbox", "qbcore", "esx", or "ox"
    ```
 4. If you want SQL storage, set `Config.Storage = 'sql'` and run `install/schema.sql` once
-5. Start your server — default elevators from the config are imported automatically on first run
+5. Start your server, then build your elevators in-game with `/elevatoradmin`
 
 ## Configuration
 
@@ -110,23 +110,6 @@ Set `Config.Sound` to `nil` to disable them.
 ### Localization
 
 All user-facing text lives in `locales/<code>.json`. To add a language, copy `locales/en.json` to `locales/<code>.json`, translate the values (keep the keys and the `%s` placeholders), and set `Config.Locale` to that code. Missing keys fall back to English automatically.
-
-### Default Elevators
-
-`Config.Elevators` defines the initial set of elevators imported on first run. After that, all elevator data is managed through the admin panel.
-
-```lua
-Config.Elevators = {
-    {
-        name = "Los Santos Tower",
-        jobRequired = nil, -- or { name = "police", minGrade = 0 }
-        floors = {
-            { label = "Ground Floor", coords = vector3(-1091.6, -808.9, 19.27), heading = 220.0 },
-            { label = "Roof Access",  coords = vector3(-1091.6, -808.9, 52.42), heading = 220.0, jobRequired = { name = "police", minGrade = 2 } },
-        }
-    },
-}
-```
 
 ## Admin Panel
 

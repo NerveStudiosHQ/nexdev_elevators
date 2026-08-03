@@ -34,15 +34,6 @@ local function normalize(data)
     }
 end
 
---- Seed in-memory `elevators` from Config.Elevators (first-run defaults).
-local function seedFromConfig()
-    if not (Config.Elevators and #Config.Elevators > 0) then return false end
-    for _, elev in ipairs(Config.Elevators) do
-        elevators[#elevators + 1] = normalize(elev)
-    end
-    return true
-end
-
 -- ═══════════════════════════════════════════════════════════
 -- JSON BACKEND
 -- ═══════════════════════════════════════════════════════════
@@ -53,19 +44,16 @@ function JsonBackend.load()
     local file = LoadResourceFile(GetCurrentResourceName(), JSON_PATH)
     if file and file ~= '' then
         local decoded = json.decode(file)
-        if decoded and type(decoded) == 'table' then
+        -- The shipped file is an empty array, so fall through to the hint below
+        -- rather than reporting a load of nothing on every fresh install.
+        if decoded and type(decoded) == 'table' and #decoded > 0 then
             elevators = decoded
             print(('[nexdev_elevators] Loaded %d elevator(s) from JSON.'):format(#elevators))
             return
         end
     end
 
-    if seedFromConfig() then
-        JsonBackend.saveAll()
-        print(('[nexdev_elevators] Imported %d elevator(s) from config as defaults (JSON).'):format(#elevators))
-    else
-        print('[nexdev_elevators] No saved elevators and no config defaults. Starting fresh.')
-    end
+    print('[nexdev_elevators] No saved elevators yet. Build them in-game with /elevatoradmin.')
 end
 
 function JsonBackend.saveAll()
@@ -211,23 +199,7 @@ function SqlBackend.load()
         return
     end
 
-    -- DB empty — seed from config defaults (matches JSON backend behavior).
-    if seedFromConfig() then
-        for i, elev in ipairs(elevators) do
-            local newId = MySQL.insert.await(
-                ('INSERT INTO %s (name, job_required, floors) VALUES (?, ?, ?)'):format(SQL_TABLE),
-                {
-                    elev.name,
-                    elev.jobRequired and json.encode(elev.jobRequired) or nil,
-                    json.encode(elev.floors or {}),
-                }
-            )
-            elevators[i]._dbId = newId
-        end
-        print(('[nexdev_elevators] Imported %d elevator(s) from config as defaults (SQL).'):format(#elevators))
-    else
-        print('[nexdev_elevators] No saved elevators and no config defaults. Starting fresh.')
-    end
+    print('[nexdev_elevators] No saved elevators yet. Build them in-game with /elevatoradmin.')
 end
 
 function SqlBackend.saveAll()
