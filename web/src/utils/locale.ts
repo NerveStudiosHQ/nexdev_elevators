@@ -46,7 +46,6 @@ const EN_DEFAULTS: LocaleTree = {
     job_label: 'Job Restriction',
     job_optional: '(optional — leave blank for public)',
     job_placeholder: 'e.g. police',
-    floors_label: 'Floors',
     add_position: 'Add Position',
     no_floors: 'No floors yet',
     no_floors_hint: 'Click “Add Position”, walk to the spot & press E',

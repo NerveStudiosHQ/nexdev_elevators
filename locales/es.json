@@ -56,7 +56,6 @@
       "job_label": "Restricción de trabajo",
       "job_optional": "(opcional — déjalo en blanco para acceso público)",
       "job_placeholder": "p. ej. police",
-      "floors_label": "Pisos",
       "add_position": "Añadir posición",
       "no_floors": "Aún no hay pisos",
       "no_floors_hint": "Haz clic en “Añadir posición”, camina hasta el lugar y pulsa E",

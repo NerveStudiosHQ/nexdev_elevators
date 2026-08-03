@@ -249,7 +249,7 @@ export default function AdminPanel() {
                               <ArrowLeft size={17} strokeWidth={1.75} />
                             </IconButton>
                           </Tooltip>
-                          <Box sx={{ minWidth: 0 }}>
+                          <Box sx={{ minWidth: 0, flex: 1 }}>
                             <Typography variant="h5" noWrap>
                               {mode === 'create' ? t('admin.create_title') : t('admin.edit_title')}
                             </Typography>
@@ -257,6 +257,15 @@ export default function AdminPanel() {
                               {mode === 'create' ? t('admin.create_subtitle') : t('admin.editing', formName || '…')}
                             </Typography>
                           </Box>
+                          {/* Lives up here rather than over the floor list: it is the
+                              only action in this pane, so it belongs on the title row. */}
+                          <Button
+                            size="small" variant="outlined" onClick={grab}
+                            startIcon={<Crosshair size={15} strokeWidth={1.75} />}
+                            sx={{ flexShrink: 0 }}
+                          >
+                            {t('admin.add_position')}
+                          </Button>
                         </Stack>
 
                         <Stack spacing={2}>
@@ -281,15 +290,6 @@ export default function AdminPanel() {
                           </Stack>
 
                           <Divider />
-
-                          <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                            <Typography variant="overline" color="text.secondary">
-                              {t('admin.floors_label')} · {formFloors.length}
-                            </Typography>
-                            <Button size="small" variant="outlined" startIcon={<Crosshair size={15} strokeWidth={1.75} />} onClick={grab}>
-                              {t('admin.add_position')}
-                            </Button>
-                          </Stack>
 
                           {formFloors.length === 0 ? (
                             <Paper
